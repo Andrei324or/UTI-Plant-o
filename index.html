@@ -370,6 +370,7 @@ html.skA .tab{border-radius:6px;border-width:1px}
 html.skA .btn{border-radius:6px}
 html.skA .sec-h{border-top-width:3px}
 .beds{display:none}
+details.step[hidden],label.fld[hidden]{display:none!important}
 #pacl b{font-size:16px}#pacl span{color:var(--soft);font-weight:600;font-size:14px;margin-left:12px}#pacl .pmot{color:var(--ink);font-weight:400}#pacl .pale{color:var(--hemo);font-weight:700}
 @media(min-width:1000px){
  html.skA body{font-size:14.5px;line-height:1.45}
@@ -855,6 +856,110 @@ function sbAuto(){const A={};const V=G.dv.filter(x=>!dvOut(x));
  Object.defineProperty(A,'_ev',{value:evToSb(),enumerable:false});
  return A}
 // Evolução do mesmo leito -> SBAR (quando o SBAR não tem o dado)
+const RL={
+ low:t=>String(t||''),
+ nums:t=>(String(t||'').match(/[+\-−]?\d[\d.]*(?:,\d+)?/g)||[]).map(XN).filter(x=>isFinite(x)),
+ has:t=>{t=String(t||'').trim();return !!t&&!/^(?:n[aã]o|sem|nega|nenhum|nenhuma|-|—)\b/i.test(t)},
+ lv(txt,re){const m=re.exec(String(txt||''));return m?XN(m[1]):null},
+ fmt:v=>String(v).replace('.',',')
+};
+function rlCtx(){const o=E.o||{},m=E.med||{},c=E.ctrl||{},vm=E.vm||{};
+ const dv=evDev().map(d=>d.n),dvs=dv.join(' | ');
+ const why=[E.motivo,E.hma].join('\n');const all=[why,E.s,E.obs,E.cult,Object.values(o).join('\n'),Object.values(m).join('\n'),dvs].join('\n');
+ const L=String(E.lab||'')+'\n'+String(E.cdia||'');
+ const lv=re=>RL.lv(L,re);const R='\\s*[:=]?\\s*(\\d+(?:[.,]\\d+)?)';const X=s=>new RegExp('(?:^|[^a-zà-ú])(?:'+s+')'+R,'i');
+ const pam=RL.nums(c.pam),pas=RL.nums(c.pas),fc=RL.nums(c.fc),fr=RL.nums(c.fr),tax=RL.nums(c.tax),sp=RL.nums(c.spo2),hgt=RL.nums(c.hgt);
+ const bhm=/([+\-−]?)\s*(\d[\d.]*(?:,\d+)?)/.exec(String(c.bh||''));const bh=bhm?(bhm[1]==='-'||bhm[1]==='−'?-XN(bhm[2]):XN(bhm[2])):null;
+ const diu=RL.nums(c.diu)[0];
+ let acc=bh||0,accN=bh!=null?1:0;for(const d of Object.keys(E.hist||{}).filter(d=>d<E.dia).sort().slice(-2)){const mm=/([+\-−]?)\s*(\d[\d.]*(?:,\d+)?)/.exec(String(((E.hist[d]||{}).ctrl||{}).bh||''));if(mm){acc+=mm[1]==='-'||mm[1]==='−'?-XN(mm[2]):XN(mm[2]);accN++}}
+ let plq=lv(X('plaq(?:uetas)?|plt'));if(plq!=null&&plq<1000)plq*=1000;
+ const fio=RL.nums(vm.fio2)[0]??RL.lv(all,/fi\s?o2\s*[:=]?\s*(\d+)/i);const peep=RL.nums(vm.peep)[0]??RL.lv(all,/peep\s*[:=]?\s*(\d+)/i);
+ const gcs=RL.lv(all,/(?:glasgow|gcs|ecg)\s*(?:de\s*)?[:=]?\s*(\d{1,2})/i);const rass=RL.lv(all,/rass\s*[:=]?\s*([+\-−]?\d)/i);
+ const pm=/\bpic\s*(?:de\s*)?[:=]?\s*(?:at[eé]\s*)?(\d+)(?:\s*(?:a|-|–|at[eé])\s*(\d+))?/i.exec(all+'\n'+Object.values(c).join(' '));const pic=pm?Math.max(+pm[1],+(pm[2]||0)):null;
+ const cpot=RL.lv(all,/cpot\s*[:=]?\s*(\d+)/i),bps=RL.lv(all,/\bbps\s*[:=]?\s*(\d+)/i),eva=RL.lv(all,/\b(?:eva|en|escala num[eé]rica)\s*[:=]?\s*(\d+)/i)??RL.lv(all,/\b(\d{1,2})\s*\/\s*10\b/);
+ return {why,all,dv,dvs,m,o,c,vm,pam:pam.length?Math.min(...pam):null,pas:pas.length?Math.min(...pas):null,fcM:fc.length?Math.max(...fc):null,frM:fr.length?Math.max(...fr):null,taxM:tax.length?Math.max(...tax):null,spm:sp.length?Math.min(...sp):null,hgt,bh,acc,accN,diu,
+  hb:lv(X('hb|hgb|hemoglobina')),plq,inr:lv(X('inr|rni')),cr:lv(X('cr|creat(?:inina)?')),k:lv(X('k\\+?|pot[aá]ssio')),na:lv(X('na\\+?|s[oó]dio')),mg:lv(X('mg|magn[eé]sio')),lac:lv(X('lac(?:tato)?')),
+  pf:RL.lv(L+'\n'+all,new RegExp('(?:p\\s?\\/\\s?f|rela[çc][aã]o p\\/f)'+R,'i')),po2:RL.lv(L+'\n'+all,X('pa?o2')),fio,peep,gcs,rass,pic,cpot,bps,eva,
+  vmOn:/\btot\b|\btqt\b|traqueo|intubad|cânula|canula orotraq/i.test(dvs+' '+(o.ap||''))||RL.has(vm.modo),
+  dva:RL.has(m.dva)?m.dva:'',sed:RL.has(m.sed)?m.sed:'',bnm:RL.has(m.bnm)?m.bnm:''}}
+const RLT=(t,f,ev)=>`${t}${f.length?', relacionado a '+sjoinE(f):''}${ev&&ev.length?', evidenciado por '+sjoinE(ev):''}`;
+const sjoinE=a=>{a=[...new Set(a.filter(Boolean))];return a.length<2?(a[0]||''):a.slice(0,-1).join(', ')+' e '+a[a.length-1]};
+function rlRules(){const C=rlCtx(),w=C.why,A=C.all,out=[];const F=RL.fmt;
+ const neu=/\bhsa\b|hemorragia subaracn|\bav[ce]h?i?\b|acidente vascular|\btce\b|trauma(?:tismo)?\s+cr[aâ]ni|hemorragia intra(?:craniana|parenquimatosa)|hematoma (?:sub|extra)dural|hipertens[aã]o intracraniana|craniotom|craniectom|tumor cerebral|neoplasia cerebral|encefalite|meningite|mal epil[eé]ptico|estado de mal|p[oó]s[- ]?pcr|parada cardiorrespirat/i;
+ const sep=/seps|s[eé]ptic/i,bleedRe=/\bhda\b|\bhdb\b|hemorragia digestiva|sangramento|hemorr[aá]gic|politrauma|varizes|melena|hemat[eê]mese|anticoagula/i;
+ const dvT=re=>C.dv.filter(d=>re.test(d));
+ // 1. perfusão cerebral
+ {const mm=neu.exec(w)||neu.exec(C.dvs);if(mm||dvT(/\bdve\b|\bpic\b/i).length){const f=[];const nm=mm?mm[0].trim():'';f.push(nm?`lesão neurológica aguda (${/^[a-zà-ú]/.test(nm)?nm.toLowerCase():nm.toUpperCase()})`:'lesão neurológica aguda');
+  if(C.pic!=null&&C.pic>20)f.push(`hipertensão intracraniana (PIC ${C.pic} mmHg)`);if(C.pam!=null&&C.pam<65)f.push(`hipotensão (PAM mín ${F(C.pam)})`);if(C.na!=null&&(C.na<135||C.na>155))f.push(`disnatremia (Na ${F(C.na)})`);if(C.taxM!=null&&C.taxM>=37.5)f.push(`febre (Tax máx ${F(C.taxM)} °C)`);
+  const iv=['Avaliar pupilas, Glasgow ou RASS e força de 1/1 h; comunicar queda de 2 pontos no Glasgow, anisocoria ou déficit novo','Manter cabeça alinhada em posição neutra, sem compressão das jugulares pela fixação do tubo'];
+  if(C.pic!=null||dvT(/\bdve\b|\bpic\b/i).length)iv.unshift('Registrar PIC e PPC de 1/1 h e manter a DVE no nível prescrito; comunicar PIC acima de 22 mmHg por mais de 5 min ou PPC fora da meta prescrita');
+  out.push({c:'00201',t:RLT('Risco de perfusão tissular cerebral ineficaz (00201)',f),iv})}}
+ // 2. choque e perfusão
+ {const ev=[];if(C.dva)ev.push(`uso de DVA (${C.dva.split(/;\s*|,\s+/)[0].trim()})`);if(C.pam!=null&&C.pam<65)ev.push(`PAM mínima de ${F(C.pam)} mmHg`);if(C.lac!=null&&C.lac>2)ev.push(`lactato de ${F(C.lac)}`);if(/tec\s*(?:>|acima|maior)|enchimento capilar (?:lento|>)|livedo|mottling|extremidades fri/i.test(A))ev.push('má perfusão periférica ao exame');
+  if(ev.length){const f=[];if(sep.test(w))f.push('choque séptico');else if(/cardiog/i.test(w))f.push('choque cardiogênico');else if(bleedRe.test(w))f.push('perda volêmica');else f.push('instabilidade hemodinâmica');if(C.sed&&C.pam!=null&&C.pam<65)f.push('sedação contínua');
+   const iv=['Registrar PAM de 1/1 h e ajustar a DVA pela meta prescrita; comunicar PAM abaixo da meta, extremidades frias ou TEC acima de 3 s'];if(C.lac!=null&&C.lac>2)iv.push('Colher lactato no horário prescrito e comunicar se não estiver caindo');
+   out.push({c:'00204',t:RLT('Perfusão tissular periférica ineficaz (00204)',f,ev),iv})}
+  else if(sep.test(w))out.push({c:'00205',t:RLT('Risco de choque (00205)',['sepse']),iv:['Registrar PAM, FC e lactato conforme prescrição; comunicar PAM abaixo de 65 mmHg ou queda da diurese']})}
+ // 3. sangramento e volume
+ {const f=[];const bw=bleedRe.exec(w);if(bw)f.push(/anticoag/i.test(bw[0])?'anticoagulação':/politrauma/i.test(bw[0])?'politrauma':/\bhda\b|digestiva|melena|hemat[eê]mese|varizes/i.test(bw[0])?'hemorragia digestiva':'sangramento recente');
+  if(C.plq!=null&&C.plq<50000)f.push(`plaquetopenia (${Math.round(C.plq/1000)} mil)`);if(C.inr!=null&&C.inr>1.5)f.push(`coagulopatia (INR ${F(C.inr)})`);if(/heparina.*(?:plena|terap|bomba)|anticoagula[cç][aã]o plena/i.test(A)&&!f.includes('anticoagulação'))f.push('anticoagulação');
+  if(f.length){out.push({c:'00374',t:RLT('Risco de sangramento excessivo (00374)',f),iv:['Observar sangramento em sondas, drenos, punções, urina e evacuações a cada turno; comunicar exteriorização, queda de Hb ou instabilidade','Evitar punções desnecessárias e fazer compressão prolongada após retirar cateteres']});
+   const ev=[];if(C.hb!=null&&C.hb<8)ev.push(`Hb de ${F(C.hb)}`);if(C.pam!=null&&C.pam<65)ev.push(`PAM mínima de ${F(C.pam)} mmHg`);if(C.fcM!=null&&C.fcM>110)ev.push(`FC até ${F(C.fcM)}`);
+   if(bw&&!/anticoag/i.test(bw[0])&&ev.length)out.push({c:'00421',t:RLT('Volume de líquidos inadequado (00421)',['perda sanguínea'],ev),iv:['Manter dois acessos calibrosos pérvios e conferir com o banco de sangue os hemocomponentes prescritos']})}}
+ // 4. troca de gases
+ {const ev=[];if(C.pf!=null&&C.pf<300)ev.push(`P/F de ${F(C.pf)}`);if(C.po2!=null&&C.po2<60)ev.push(`PaO2 de ${F(C.po2)}`);if(C.spm!=null&&C.spm<92)ev.push(`SpO2 mínima de ${F(C.spm)}%`);if(C.vmOn&&C.fio!=null&&C.fio>=50)ev.push(`FiO2 de ${F(C.fio)}%`);if(C.vmOn&&C.peep!=null&&C.peep>=10)ev.push(`PEEP de ${F(C.peep)}`);
+  if(ev.length||/\bsdra\b|\bards\b/i.test(w)){const f=[];if(/\bsdra\b|\bards\b/i.test(w))f.push('SDRA');else if(/pneumon|\bpav\b|broncoaspir/i.test(A))f.push('pneumonia');if(/congest|edema agudo|eap\b/i.test(A))f.push('congestão pulmonar');if(!f.length)f.push('alteração da relação ventilação-perfusão');
+   const iv=['Registrar SpO2, FiO2, PEEP e pressões de pico e platô de 2/2 h; comunicar SpO2 abaixo da meta prescrita ou platô acima de 30 cmH2O'];if(C.vmOn)iv.push('Aspirar a via aérea só quando houver secreção, com sistema fechado e pré-oxigenação');
+   out.push({c:'00030',t:RLT('Troca de gases prejudicada (00030)',f,ev.length?ev:null),iv})}}
+ // 5. aspiração
+ {const f=[];const va=dvT(/\btot\b|\btqt\b|traqueo/i);if(va.length)f.push(`via aérea artificial (${va.map(x=>x.split(/\s/)[0].toUpperCase()).join(', ')})`);if((C.gcs!=null&&C.gcs<=8)||(C.rass!=null&&C.rass<=-3))f.push('rebaixamento do nível de consciência');if(dvT(/\bsne\b|\bsng\b|\bsoe\b|sonda (?:naso|oro)|gastrostom/i).length||/enteral|\bsne\b|\bsng\b/i.test(E.dieta||''))f.push('dieta por sonda');if(/disfagia|guss/i.test(A))f.push('disfagia');
+  if(f.length){const iv=[];if(va.length)iv.push('Conferir a pressão do cuff entre 20 e 30 cmH2O de 6/6 h e antes da higiene oral');if(f.includes('dieta por sonda'))iv.push('Conferir a posição da sonda antes de cada dieta ou medicação e pausar a dieta em procedimentos com cabeceira baixa');if(!iv.length)iv.push('Manter jejum oral até avaliação da deglutição e cabeceira elevada nas refeições');
+   out.push({c:'00039',t:RLT('Risco de aspiração (00039)',f),iv})}}
+ // 6. volume excessivo
+ {const ev=[];if(C.bh!=null&&C.bh>=1500)ev.push(`BH de +${C.bh.toLocaleString('pt-BR')} mL em 24 h`);if(C.accN>=2&&C.acc>=3000)ev.push(`BH acumulado de +${C.acc.toLocaleString('pt-BR')} mL`);if(/anasarca|edema\s*(?:\+{2,}|de\s*\d\+|generaliz|important)|\d\+\/4\+/i.test(A))ev.push('edema');
+  if(ev.length){const f=[];if(sep.test(w)||C.dva)f.push('reposição volêmica');if(C.cr!=null&&C.cr>1.5)f.push('disfunção renal');if(/insufici[eê]ncia card|\bic\b|cardiog/i.test(w))f.push('disfunção cardíaca');if(!f.length)f.push('aporte de líquidos maior que as perdas');
+   out.push({c:'00026',t:RLT('Volume de líquidos excessivo (00026)',f,ev),iv:['Registrar BH parcial de 6/6 h e o acumulado; comunicar BH acima do planejado','Pesar o paciente diariamente quando possível e avaliar edema e ausculta pulmonar']})}}
+ // 7. renal e eletrólitos
+ {const trs=dvT(/di[aá]lise|shilley|permcath|mahurkar/i).length||/hemodi[aá]lise|\bhd\b|\btrs\b|\bcrrt\b|\bcvvhd|di[aá]lise/i.test(A);const f=[];
+  if(trs){f.push('terapia renal substitutiva');if(C.k!=null&&(C.k<3.5||C.k>5))f.push(`potássio de ${F(C.k)}`);out.push({c:'00491',t:RLT('Risco de equilíbrio hidroeletrolítico prejudicado (00491)',f),iv:['Conferir o cateter de diálise (curativo, permeabilidade e selo) e registrar UF e balanço de cada sessão','Colher eletrólitos no horário prescrito e comunicar K, Na, Mg ou P fora da faixa']})}
+  else{if(C.cr!=null&&C.cr>1.5)f.push(`lesão renal aguda (Cr ${F(C.cr)})`);if(C.diu!=null&&C.diu<500)f.push(`oligúria (${C.diu.toLocaleString('pt-BR')} mL em 24 h)`);
+   if(f.length){if(C.pam!=null&&C.pam<65)f.push('hipotensão');else if(sep.test(w))f.push('sepse');out.push({c:'00203',t:RLT('Risco de perfusão renal ineficaz (00203)',f),iv:['Controlar diurese de 1/1 h pela SVD; comunicar diurese abaixo de 0,5 mL/kg/h por 2 h','Conferir com a farmácia os medicamentos nefrotóxicos e o ajuste de dose pela função renal']})}
+   const e=[];if(C.na!=null&&(C.na<135||C.na>145))e.push(`${C.na<135?'hiponatremia':'hipernatremia'} (Na ${F(C.na)})`);if(C.k!=null&&(C.k<3.5||C.k>5))e.push(`${C.k<3.5?'hipocalemia':'hipercalemia'} (K ${F(C.k)})`);if(C.mg!=null&&C.mg<1.7&&C.mg>=0.7)e.push(`hipomagnesemia (Mg ${F(C.mg)})`);
+   if(e.length)out.push({c:'00491',t:RLT('Risco de equilíbrio hidroeletrolítico prejudicado (00491)',e),iv:['Conferir as reposições de eletrólitos prescritas e a coleta de controle; comunicar K, Na ou Mg fora da faixa']})}}
+ // 8. infecção
+ {const inv=C.dv.map(d=>d.split(/[\s(]/)[0]).filter(x=>/^(?:cvc|picc|pai|svd|cvd|tot|tqt|dve|pic|dreno|cateter|shilley|permcath|sne|sng|avp)$/i.test(x));
+  if(inv.length){const f=[`procedimentos invasivos (${[...new Set(inv.map(x=>x.length<=4?x.toUpperCase():x.toLowerCase()))].join(', ')})`];if(C.vmOn)f.push('ventilação mecânica');
+   out.push({c:'00004',t:RLT('Risco de infecção (00004)',f),iv:['Inspecionar inserção e curativo dos cateteres a cada turno e registrar as datas; trocar conforme o protocolo da CCIH','Higienizar as mãos e desinfetar conectores com álcool 70% antes de cada manuseio dos cateteres']})}}
+ // 9. pele
+ {const les=/\blpp\b|les[aã]o por press|[uú]lcera por press|escara|est[aá]gio\s*[1-4i]/i.test(String((C.o||{}).les||'')+' '+A);
+  if(les)out.push({c:'00312',t:RLT('Lesão por pressão no adulto (00312)',['imobilidade no leito'].concat(C.sed?['sedação']:[]),['lesão registrada no exame da pele']),iv:['Fazer o curativo da lesão conforme prescrição e registrar estágio e medidas a cada troca','Aplicar Braden diariamente e inspecionar a pele, inclusive sob dispositivos, a cada mudança de decúbito']});
+  else{const f=[];if(C.sed||(C.rass!=null&&C.rass<=-2))f.push('sedação');if(C.bnm)f.push('bloqueio neuromuscular');if(C.dva)f.push('uso de DVA');if(C.vmOn&&!f.length)f.push('imobilidade no leito');if(/diarr|incontin/i.test(A))f.push('umidade');
+   if(f.length)out.push({c:'00304',t:RLT('Risco de lesão por pressão no adulto (00304)',['imobilidade no leito'].concat(f.filter(x=>x!=='imobilidade no leito'))),iv:['Aplicar Braden diariamente e inspecionar a pele, inclusive sob dispositivos, a cada mudança de decúbito']})}}
+ // 10. TEV
+ {const f=[];if(C.vmOn||C.sed)f.push('imobilidade');if(/politrauma|fratura|\btrm\b/i.test(w))f.push('trauma');if(/\bpo\b|p[oó]s[- ]?operat|cirurgi/i.test(w))f.push('pós-operatório');if(sep.test(w))f.push('sepse');
+  if(f.length)out.push({c:'00268',t:RLT('Risco de tromboembolismo venoso (00268)',f),iv:['Conferir a profilaxia de TEV prescrita e, se indicada, manter a compressão pneumática nos MMII']})}
+ // 11. confusão
+ {const ev=[];if(/cam-?icu\s*(?:\+|positiv|pos\b)/i.test(A))ev.push('CAM-ICU positivo');if(/delirium|delirante/i.test(A))ev.push('delirium');if(C.rass!=null&&C.rass>=2)ev.push(`RASS +${C.rass}`);else if(/agitad/i.test(A))ev.push('agitação');
+  if(ev.length){const f=[];if(C.sed)f.push('sedação');if(sep.test(w))f.push('sepse');if(neu.test(w))f.push('lesão neurológica');if(!f.length)f.push('doença crítica');out.push({c:'00128',t:RLT('Confusão aguda (00128)',f,ev),iv:['Aplicar CAM-ICU a cada turno, reorientar, manter ciclo dia e noite e comunicar agitação']})}}
+ // 12. temperatura
+ if(C.taxM!=null&&C.taxM>=37.8){const f=[];if(sep.test(w)||/infec|pneumon/i.test(A))f.push('processo infeccioso');if(neu.test(w))f.push('lesão neurológica');if(!f.length)f.push('doença crítica');
+  out.push({c:'00007',t:RLT('Hipertermia (00007)',f,[`Tax máxima de ${F(C.taxM)} °C`]),iv:[`Medir a temperatura de 2/2 h e aplicar as medidas de resfriamento prescritas; comunicar Tax de ${neu.test(w)?'37,5':'37,8'} °C ou mais`]})}
+ // 13. dor
+ {const ev=[];if(C.cpot!=null&&C.cpot>=3)ev.push(`CPOT ${C.cpot}`);if(C.bps!=null&&C.bps>=6)ev.push(`BPS ${C.bps}`);if(C.eva!=null&&C.eva>=4)ev.push(`dor ${C.eva}/10`);
+  if(ev.length){const f=[];if(/\bpo\b|p[oó]s[- ]?operat|cirurgi|dreno/i.test(w+' '+C.dvs))f.push('ferida cirúrgica e drenos');if(/politrauma|fratura|trauma/i.test(w))f.push('trauma');if(!f.length)f.push('agente lesivo físico');
+   out.push({c:'00132',t:RLT('Dor aguda (00132)',f,ev),iv:['Avaliar a dor com CPOT ou BPS de 4/4 h e 30 min após o analgésico; comunicar CPOT 3 ou mais ou BPS 6 ou mais']})}}
+ // glicemia fora da meta entra só como prescrição
+ const hg=C.hgt.filter(x=>x>=20);if(hg.some(x=>x<70||x>180))out.push({c:'',t:'',iv:[`HGT conforme protocolo; comunicar abaixo de 70 ou acima de 180 mg/dL (houve ${hg.some(x=>x<70)?'hipoglicemia':'hiperglicemia'})`]});
+ // uma linha por código
+ const seen=new Set();return {C,R:out.filter(r=>{if(!r.c)return true;if(seen.has(r.c))return false;seen.add(r.c);return true})}}
+// ---------- Diagnósticos de enfermagem automáticos na evolução (por regras, sem o Claude) ----------
+function evAutoDx(){if(!E)return false;const cur=String(E.dx||'').trim();
+ if(E.dxMode==='manual'||(E.dxMode===undefined&&cur))return false;if(cur&&cur!==String(E.dxAuto||'').trim())return false;
+ let R;try{R=rlRules().R}catch{return false}
+ const t=R.filter(r=>r.c).slice(0,5).map(r=>r.t).join('\n');if(t===cur){if(E.dxMode!=='auto'&&t)E.dxMode='auto';return false}
+ E.dx=t;E.dxAuto=t;E.dxMode='auto';const el=document.getElementById('ev-dx');if(el&&document.activeElement!==el)el.value=t;return true}
+function evDxHint(){const h=document.getElementById('ev-dxh');if(!h)return;const au=E.dxMode==='auto'&&String(E.dx||'').trim()&&String(E.dx).trim()===String(E.dxAuto||'').trim();
+ const html=au?'Preenchidos sozinhos com os dados deste leito (diagnóstico, exame, dispositivos, exames e controles), os 5 mais importantes. Mudam quando os dados mudam. Se você escrever aqui, ficam como você deixou.':String(E.dx||'').trim()?'Você editou os diagnósticos, então eles não mudam sozinhos. <button type="button" class="btn sec" id="ev-dxauto">Voltar ao automático</button>':'Aparecem sozinhos quando houver dados do paciente (diagnóstico, exame, dispositivos, exames ou controles).';if(h.innerHTML!==html)h.innerHTML=html}
 function evToSb(){let x;try{x=E}catch{return {}}if(!x)return {};const A={};const st=t=>String(t??'').trim();const has=t=>{t=st(t);return !!t&&!/^(?:n[aã]o|nega|sem|nenhum[a]?|-|—)\.?$/i.test(t)};
  const dia=x.dia||evToday();const mL=v=>/^[+\-−]?\d[\d.,]*$/.test(v)?v+' mL':v;
  const mot=st(x.motivo).split('\n').map(l=>l.replace(/^[-•]\s*/,'').replace(/[;.]\s*$/,'').trim()).filter(Boolean).join('; ');if(mot)A.motivo=mot;
@@ -877,6 +982,28 @@ function evToSb(){let x;try{x=E}catch{return {}}if(!x)return {};const A={};const
  if(st(x.lab))A.labs=st(x.lab).split(/\n+/).map(l=>l.trim()).filter(Boolean).join('\n');
  if(has(x.cult))A.cult=st(x.cult);
  const pe=evOpenP(x).map(p=>p.t.trim());if(pe.length)A.pend=pe.join('; ');
+ // campos que antes ficavam vazios: procura no texto e nos campos da Evolução
+ const devs=dv.map(d=>st(d.n)+(d.d?' ('+evBR(d.d)+')':'')).join('\n');
+ const big=[x.motivo,x.hma,x.s,x.obs,x.cult,x.jafez,x.dieta,...Object.values(o),...Object.values(h),...Object.values(m),devs,...(x.outros||[]).map(z=>z.n)].map(st).filter(Boolean).join('\n');
+ const clip=t=>st(t).replace(/^[,;:\-\s]+/,'').replace(/[;.,\s]+$/,'');const grab=(re,t)=>{const mm=re.exec(t);return mm?clip(mm[0]):''};
+ {const iso=/(?:precau[cç][aã]o|isolamento)\s+(?:de\s+|por\s+|para\s+)?(?:contato|got[ií]culas?|aeross[oó]is|aerossol|respirat[oó]ri[ao]|reverso|protetor|padr[aã]o)[^;.\n]*/i.exec(big)||/\bisolamento\b[^;.\n]*/i.exec(big);const mdr=/\b(?:KPC|MRSA|VRE|ESBL|NDM|OXA[- ]?48|Acinetobacter[^;.,\n]*|multirresistente|MDR|C\.?\s?difficile|tuberculose|\bTB\b|COVID[- ]?19|influenza|varicela|sarampo)\b/i.exec(big);
+  if(iso&&/\b(?:sem|n[aã]o|nega)\b/i.test(big.slice(Math.max(0,iso.index-12),iso.index)))A.isol='Não';
+  else if(iso||mdr)A.isol='Sim'+(iso?': '+clip(iso[0]):'')+(mdr&&!(iso&&iso[0].toLowerCase().includes(mdr[0].toLowerCase()))?(iso?' ':': ')+'('+clip(mdr[0])+')':'')}
+ {const cp=/\bcpot\s*(?:de\s*)?[:=]?\s*(\d{1,2})/i.exec(big);if(cp)A.cpot=cp[1];else{const bp=/\bbps\s*(?:de\s*)?[:=]?\s*(\d{1,2})/i.exec(big);if(bp)A.cpot='BPS '+bp[1]}}
+ {const ev=/\bevaruci\s*(?:de\s*)?[:=]?\s*(\d{1,2}(?:[.,]\d)?)/i.exec(big);if(ev)A.evaruci=ev[1]}
+ const vmOn=!!A.ventDv&&/^VM/.test(A.ventDv);const ap=st(o.ap)+'\n'+st(o.geral);
+ {const ox=/(?:cateter (?:nasal|de o2)|\bCN(?:O2)?\b|m[aá]scara(?: facial)?(?: de)? ?(?:venturi|n[aã]o[- ]reinalante|com reservat[oó]rio|de nebuliza[cç][aã]o)?|\bventuri\b|\bMNR\b|\bCNAF\b|alto fluxo|macronebuliza[cç][aã]o|\bVNI\b|BiPAP|\bCPAP\b|tubo em T|nebuliza[cç][aã]o cont[ií]nua)[^;.\n]*/i.exec(ap+'\n'+big);
+  const aa=/\b(?:em\s+)?(?:ar ambiente|\bAA\b)/i.exec(ap);
+  if(ox&&!vmOn)A.o2=clip(ox[0]);else if(aa&&!vmOn)A.o2='Ar ambiente';
+  if(!A.ventDv&&(A.o2||/eupn|taquipn|dispn|esfor[cç]o|respira[cç][aã]o espont/i.test(ap)))A.ventDv=/\bVNI\b|BiPAP|\bCPAP\b/i.test(A.o2||'')?'VNI':'Espontânea'}
+ {const sc=/secre[cç][aã]o[^;.\n]*/i.exec(st(o.ap)+'\n'+big);if(sc&&!/\bsem secre/i.test(sc[0]))A.sec=clip(sc[0]);else if(/\bsem secre[cç][aã]o/i.test(st(o.ap)))A.sec='Sem secreção'}
+ {const t=st(o.abd)+'\n'+big;const ev=/(?:[uú]ltima evacua[cç][aã]o|evacua[cç][aã]o|evacuou|evacuando|sem evacuar|n[aã]o evacua)[^;.\n]*/i.exec(t);if(ev)A.evac=clip(ev[0])}
+ {const db=[];for(const d of dv)if(/dreno|\bdve\b/i.test(d.n)){const mm=/(?:d[eé]bito|debitou|drenou|drenagem)[^;)\n]*/i.exec(d.n);if(mm)db.push(clip(mm[0]))}
+  if(!db.length){const re=/(?:d[eé]bito|debitou|drenou)\s+(?:d[oae]s?\s+)?(?:dreno|dve)?[^;.\n]*/ig;let mm;while((mm=re.exec(big)))db.push(clip(mm[0]))}
+  if(db.length)A.deb=[...new Set(db)].join('; ');
+  if(!A.dreno){const d2=/\b(?:dreno|dve)\b[^;.\n]*/i.exec(big);if(d2&&!/\bsem dreno/i.test(big))A.dreno=clip(d2[0])}}
+ if(st(x.obs))A.inter=st(x.obs);
+ {const pz=/\bpeso\b[^\d\n]{0,14}(\d{2,3}(?:[.,]\d)?)\s*(?:kg)?/i.exec(big)||/\b(\d{2,3}(?:[.,]\d)?)\s*kg\b(?!\s*\/)/i.exec(big);if(pz)A.peso=pz[1].replace('.',',')+' kg'}
  return A}
 function sbVal(k,A){if(k in G.sbEd)return G.sbEd[k];const c=(G.sbCl&&G.sbCl[k])||'';const V=A._ev||{};
  if(k==='rass'&&A.rass){const g=/(ECG|Glasgow|GCS)[^;/]*/i.exec(c||V.rass||'');return g?A.rass+' / '+g[0].trim():A.rass}
@@ -1048,12 +1175,12 @@ function sbarHTML(){const A=sbAuto();
  const fld=f=>{const [k,t,,w]=f;const v=sbVal(k,A),ed=k in G.sbEd,src=sbSrc(k,A);return `<label class="sbi${w?' w':''}${ed?' ed':''}"><span>${esc(t)}${src&&src!=='e'?`<i class="sbsrc s${src}">${SRCT[src]}</i>`:''}</span>${w?`<textarea data-sb="${k}" rows="2">${esc(v)}</textarea>`:`<input data-sb="${k}" value="${esc(v)}">`}</label>`};
  const nf=sbCount(A),pc=Math.round(nf/SBF.length*100),cl=!!G.sbCl;
  const fillB=SAMPLE!==null?`<button id="g-sbfill" class="btn${cl?' sec':''}" type="button"${SBFB||G.busy||!SAMPLE?' disabled':''}>${cl?'Preencher de novo com o Claude':'Preencher com o Claude'}</button>`:'';
- let h=`<p class="note">Os campos se preenchem sozinhos com os passos 2 a 4 e com a aba Lesão por pressão. ${SAMPLE!==null?'“Preencher com o Claude” completa o resto a partir do caso, sem gerar os diagnósticos. ':''}Pode editar qualquer campo. Paciente, Id, Leito, Atend e Enf/Tec. resp. ficam para preencher na folha.</p>`;
+ let h=`<p class="note">Os campos se preenchem sozinhos com os passos 1 a 3 e com a aba Lesão por pressão. ${SAMPLE!==null?'“Preencher com o Claude” completa o resto a partir do caso, sem gerar os diagnósticos. ':''}Pode editar qualquer campo. Paciente, Id, Leito, Atend e Enf/Tec. resp. ficam para preencher na folha.</p>`;
  h+=evPrevHTML();h+=`<div class="sbtop"><div class="sbh"><label class="sel tur" for="g-turno"><span>Plantão</span><select id="g-turno"><option value="diurno"${G.turno==='diurno'?' selected':''}>Diurno</option><option value="noturno"${G.turno==='noturno'?' selected':''}>Noturno</option></select></label>${fld(SBFD.peso)}<div class="sbi"><span>Data</span><b>${sbDate()}</b></div></div>
 <div class="sbmeter"><div class="sbbar" role="presentation"><i style="width:${pc}%"></i></div><small>${nf} de ${SBF.length} campos preenchidos</small></div>
 <div class="acts sbacts">${fillB}<button id="g-vsbar" class="btn${cl||SAMPLE===null?'':' sec'}" type="button">Ver e editar na folha</button><button id="g-psbar" class="btn sec" type="button"${DL?'':' hidden'}${SBBUSY?' disabled':''}>Baixar na folha do hospital (PDF)</button><button id="g-csbar" class="btn sec" type="button">Copiar SBAR</button></div>
 <p id="g-sbmsg" class="gst" role="status" aria-live="polite">${esc(SBMSG)}</p>
-<p class="sbleg"><i class="sbsrc sa">dos seus dados</i> veio dos passos 2 a 4 ou da aba LPP. <i class="sbsrc sv">da Evolução</i> veio da evolução deste leito. Borda tracejada: você editou.${DL?' O PDF sai na folha FOR-NSP-015, no plantão escolhido, com todos os campos editáveis.':''}</p></div>`;
+<p class="sbleg"><i class="sbsrc sa">dos seus dados</i> veio dos passos 1 a 3 ou da aba LPP. <i class="sbsrc sv">da Evolução</i> veio da evolução deste leito. Borda tracejada: você editou.${DL?' O PDF sai na folha FOR-NSP-015, no plantão escolhido, com todos os campos editáveis.':''}</p></div>`;
  for(const s of SBS){h+=`<section class="sbs"><header class="sbhd"><b>${s.l}</b><span>${esc(s.t)}${s.l==='A'?` <small>plantão ${G.turno}</small>`:''}</span></header>`;
   if(s.l==='A'){for(const [g,ks] of SBAG)h+=`<div class="sbgrp"><h5>${esc(g)}</h5><div class="sbg">${ks.map(k=>fld(SBFD[k])).join('')}${ks.includes('c24')?`<div id="g-sbx">${sbxAll()}</div>`:''}${g==='Proteção e escalas'?`<div class="sbk">${SBC.map(([k,t])=>`<label><input type="checkbox" data-sbc="${k}"${G.sbChk[k]?' checked':''}> ${esc(t)}</label>`).join('')}</div>`:''}</div></div>`;
    h+=`<div class="sbgrp"><h5>Dispositivos</h5><table class="sbt"><thead><tr><th>Dispositivo</th><th>Local</th><th>DI</th><th>DR</th></tr></thead><tbody>${sbRows().map(r=>`<tr${r.on?' class="on"':''}><td>${esc(r.lab)}</td>${['loc','di','dr'].map(f=>`<td${r.ed[f]?' class="ed"':''}><input data-sb="dv:${r.k}:${f}" value="${esc(r[f])}" aria-label="${esc(r.lab)} ${f==='loc'?'local':f.toUpperCase()}"></td>`).join('')}</tr>`).join('')}</tbody></table><p class="note sbtn">DI: data de inserção. DR: data de retirada.</p></div>`}
@@ -1077,7 +1204,7 @@ const sbfBtns=()=>{for(const id of ['g-sbfill','g-sbfill2']){const b=document.ge
 async function sbFill(){if(SBFB||G.busy||!SAMPLE)return;const say=t=>{SBMSG=t;const m=document.getElementById('g-sbmsg');if(m)m.textContent=t};
  openStep('sb');if(!document.getElementById('g-sbmsg'))renderSbar();
  const sc=()=>{const d=document.querySelector('details.step[data-st="sb"]');if(d&&d.scrollIntoView)d.scrollIntoView({behavior:'smooth',block:'start'})};
- if(!sbHasData()){say('Preencha pelo menos um campo dos passos 2 a 4 para o Claude ter de onde tirar os dados.');sc();return}
+ if(!sbHasData()){say('Preencha pelo menos um campo dos passos 1 a 3 para o Claude ter de onde tirar os dados.');sc();return}
  SBFB=true;sbfBtns();renderSbar();sc();const t0=Date.now();say('Preenchendo o SBAR com o Claude…');const tm=setInterval(()=>say(`Preenchendo o SBAR com o Claude… ${Math.round((Date.now()-t0)/1000)} s.`),1000);SBFCTL=new AbortController();
  try{const v=await SAMPLE.json(sbPrompt(),{modelTier:'default',cache:false,signal:SBFCTL.signal});const sb=tidy({sbar:v&&v.sbar}).sbar;
   if(sb.has){G.sbCl=sb;SBMSG='SBAR preenchido com os dados do caso. Confira cada campo antes de usar. O que você editou continua como estava.'}else SBMSG='O Claude não achou no caso dados para o SBAR. Acrescente mais informações e tente de novo.'}
@@ -1099,7 +1226,7 @@ function updSteps(){const set=(k,t)=>{const e=document.getElementById('stc-'+k);
  const f2=['hma','sv','sv24','lab','ef'].filter(k=>(G[k]||'').trim()).length;set('s2',f2?`${f2} de 5`:'');
  const n3=G.dv.length+G.bi.length+G.ab.length+G.cu.length;set('sd',n3?`${n3} ${n3===1?'item':'itens'}`:'');
  const n4=SC.filter(x=>{const t=scState(x);return t&&t.done}).length,nm=MET.filter(([k])=>G.metas[k]).length;set('s3',[n4?`${n4} ${n4===1?'escala':'escalas'}`:'',nm?`${nm} ${nm===1?'meta':'metas'}`:''].filter(Boolean).join(' · '));
- set('s4',(G.ontem||'').trim()?'preenchido':'');
+
  const nb=sbCount(sbAuto());set('sb',nb?`${nb} de ${SBF.length}`:'')}
 let stT=0;const schedSteps=()=>{clearTimeout(stT);stT=setTimeout(updSteps,200)};
 function renderList(k){const el=document.getElementById('g-'+k);if(!el)return;const [row]=DVL[k];el.innerHTML=G[k].map(row).join('')||'<p class="note dve">Nenhum ainda.</p>';const n=document.getElementById('gn-'+k);if(n)n.textContent=G[k].length?String(G[k].length):''}
@@ -1302,9 +1429,6 @@ ${DEV.join('\n')}
 História da moléstia atual:
 ${G.hma.trim()||'(não informado)'}
 
-Sinais vitais atuais:
-${G.sv.trim()||'(não informado)'}
-
 Controle das últimas 24 h (sinais vitais, balanço hídrico e diurese):
 ${G.sv24.trim()||'(não informado)'}
 
@@ -1334,9 +1458,6 @@ ${metPrompt()}
 
 Valores críticos detectados automaticamente nos exames e sinais vitais:
 ${critPrompt()}
-
-Dados de ontem, para comparar:
-${G.ontem.trim()||'(não informado)'}
 </caso>`;
 const genBtn=document.getElementById('gen');const trnBtn=document.getElementById('trn');
 const TOOLS=['gerar','escalas','protocolos','hic-esc','p-hic','p-eme','p-sep','p-rev','p-sdra','p-pocus','p-desm','transporte','calculadoras','lpp','treino','fontes','evolucao','plantao'];let lastQ=null;
@@ -1351,7 +1472,7 @@ function renderGen(){
 <div class="gform gen">
 <div class="warn"><b>Sem dados que identifiquem o paciente.</b> Não coloque nome, iniciais, prontuário, leito, data de nascimento ou documento. ${EVST?'O que você preenche aqui fica guardado só neste aparelho, no leito escolhido abaixo, junto da evolução, até você excluir o paciente.':'Este aparelho não deixou a página guardar: ao fechar ou recarregar, os campos se apagam.'}</div>
 ${evGenBar()}
-<details class="step" data-st="s1"${G.st.s1?' open':''}><summary><b class="stn">1</b><span>Entrada rápida<small>ditar ou colar o caso</small></span></summary><div class="stb">
+<details class="step" data-st="s1" hidden><summary><b class="stn">0</b><span>Entrada rápida<small>ditar ou colar o caso</small></span></summary><div class="stb">
 <fieldset class="grp"><legend>Ditar ou colar o caso inteiro</legend><small class="gsub">Fale ou cole o caso de uma vez e toque em “Separar nos campos”. O app separa o texto nos campos abaixo por regras, para você conferir. Rótulos ajudam: Controles:, Exames:, Neuro:, AP:.</small>
 <label class="fld" for="g-livre"><span class="sub2">Caso livre</span><textarea id="g-livre" rows="5" placeholder="Ex.: Paciente de 58 anos, HSA Fisher 4, embolizado ontem. Agora PAM 67 com noradrenalina 0,2, febre de 38,9 de madrugada, balanço de mais 1.700, diurese 620 mL…"></textarea></label>
 <p id="g-partial" class="gst" aria-live="polite"></p>
@@ -1372,15 +1493,15 @@ ${evGenBar()}
 <p id="g-mmsg" class="gst" role="status" aria-live="polite"></p>
 <div id="g-mres" class="gout"></div></fieldset>
 </div></details>
-<details class="step" data-st="s2"${G.st.s2?' open':''}><summary><b class="stn">2</b><span>Dados do paciente<small>história, sinais vitais, controle de 24 h, exames e exame físico</small></span><em class="stc" id="stc-s2" hidden></em></summary><div class="stb">
+<details class="step" data-st="s2"${G.st.s2?' open':''}><summary><b class="stn">1</b><span>Dados do paciente<small>história, controle de 24 h, exames e exame físico</small></span><em class="stc" id="stc-s2" hidden></em></summary><div class="stb">
 <label class="fld" for="g-hma"><span>História da moléstia atual</span><small>Motivo da internação, evolução, cirurgias e procedimentos, dias de UTI, comorbidades.</small><textarea id="g-hma" rows="6" placeholder="Ex.: 58 anos, cefaleia súbita há 3 dias, HSA Fisher 4, aneurisma embolizado ontem, DVE aberta a 15 cmH2O, em VM e sedação."></textarea></label>
-<label class="fld" for="g-sv"><span>Sinais vitais atuais</span><small>PA e PAM, FC, FR, SpO2, temperatura, dor, glicemia capilar e drogas vasoativas em curso.</small><textarea id="g-sv" rows="3" placeholder="Ex.: PA 98/52 (PAM 67) com noradrenalina 0,2 mcg/kg/min; FC 112; FR 24; SpO2 93%; T 38,4 °C; CPOT 3; HGT 182."></textarea></label>
+<label class="fld" for="g-sv" hidden><span>Sinais vitais atuais</span><small>PA e PAM, FC, FR, SpO2, temperatura, dor, glicemia capilar e drogas vasoativas em curso.</small><textarea id="g-sv" rows="3" placeholder="Ex.: PA 98/52 (PAM 67) com noradrenalina 0,2 mcg/kg/min; FC 112; FR 24; SpO2 93%; T 38,4 °C; CPOT 3; HGT 182."></textarea></label>
 <label class="fld" for="g-sv24"><span>Controle das últimas 24 h: sinais vitais, balanço hídrico e diurese</span><small>Mínimos e máximos dos sinais vitais, picos de febre, hipotensão, dessaturação, mudança de vasoativa ou sedação; ganhos, perdas e saldo do balanço (e acumulado); diurese em mL e mL/kg/h, aspecto, diurético ou diálise.</small><textarea id="g-sv24" rows="7" placeholder="Ex.: PAM 58–82, dois episódios abaixo de 65 com aumento de noradrenalina; FC 96–128; Tmáx 38,9 °C às 4 h; SpO2 88–96%; HGT 140–260. Balanço: ganhos 3.800 mL, perdas 2.100 mL, saldo +1.700 mL (acumulado +4.200 mL em 3 dias). Diurese 620 mL (0,36 mL/kg/h), concentrada, sem resposta a furosemida 40 mg."></textarea></label>
 <label class="fld" for="g-lab"><span>Exames laboratoriais</span><small>Gasometria, hemograma, eletrólitos, função renal, lactato, coagulação, culturas.</small><textarea id="g-lab" rows="5" placeholder="Ex.: pH 7,31; PaCO2 48; PaO2/FiO2 180; lactato 2,8; Hb 9,8; Na 129; K 3,4; Cr 1,6; plaquetas 110 mil."></textarea></label>
 <div id="g-crit" aria-live="polite"></div>
 <label class="fld" for="g-ef"><span>Exame físico</span><small>Glasgow ou RASS, pupilas, ventilação, pele, dispositivos, diurese, POCUS e monitorização (BIS, PIC, NIRS, débito cardíaco).</small><textarea id="g-ef" rows="6" placeholder="Ex.: RASS −4; BIS 38; pupilas isocóricas; VM PCV PEEP 10 FiO2 60%; CVC jugular D, SVD, SNE; lesão sacral estágio 2; POCUS: linhas B bilaterais, VCI 2,1 cm sem variação."></textarea></label>
 </div></details>
-<details class="step" data-st="sd"${G.st.sd?' open':''}><summary><b class="stn">3</b><span>Dispositivos, bombas, antibióticos e culturas<small>local e datas; drogas e dieta em bomba; antibióticos com o dia de uso; culturas. Vão direto para o SBAR</small></span><em class="stc" id="stc-sd" hidden></em></summary><div class="stb">
+<details class="step" data-st="sd"${G.st.sd?' open':''}><summary><b class="stn">2</b><span>Dispositivos, bombas, antibióticos e culturas<small>local e datas; drogas e dieta em bomba; antibióticos com o dia de uso; culturas. Vão direto para o SBAR</small></span><em class="stc" id="stc-sd" hidden></em></summary><div class="stb">
 <fieldset class="grp"><legend>Dispositivos <span class="lgn" id="gn-dv"></span></legend><small class="gsub">Tipo, local, data de inserção e data de retirada. O dia de uso aparece ao lado.</small><div id="g-dv" class="dvl"></div><button id="g-add-dv" class="btn sec" type="button">+ Dispositivo</button></fieldset>
 <fieldset class="grp"><legend>Bombas de infusão <span class="lgn" id="gn-bi"></span></legend><small class="gsub">A página põe cada droga em Sed, Analg, DVA, Dieta ou Med pelo nome. Se errar, escolha à mão. Dieta em bomba entra no campo Dieta e marca jejum como Não.</small><div id="g-bi" class="dvl"></div><button id="g-add-bi" class="btn sec" type="button">+ Bomba</button></fieldset>
 <fieldset class="grp"><legend>Antibióticos <span class="lgn" id="gn-ab"></span></legend><small class="gsub">Com a data de início, o dia de uso (D1, D2…) aparece ao lado e vai para o campo D Atb do SBAR. Com data de fim no passado, sai do SBAR.</small><div id="g-ab" class="dvl"></div><button id="g-add-ab" class="btn sec" type="button">+ Antibiótico</button></fieldset>
@@ -1389,14 +1510,14 @@ ${evGenBar()}
 <datalist id="dl-ab">${['Meropenem','Imipenem','Ertapenem','Piperacilina-tazobactam','Cefepime','Ceftriaxona','Ceftazidima','Ceftazidima-avibactam','Ceftolozana-tazobactam','Ampicilina-sulbactam','Oxacilina','Cefazolina','Vancomicina','Teicoplanina','Linezolida','Daptomicina','Polimixina B','Amicacina','Gentamicina','Tigeciclina','Metronidazol','Clindamicina','Azitromicina','Levofloxacino','Ciprofloxacino','Sulfametoxazol-trimetoprima','Fluconazol','Micafungina','Anidulafungina','Anfotericina B lipossomal','Aciclovir','Ganciclovir'].map(x=>`<option value="${x}">`).join('')}</datalist>
 <datalist id="dl-cu">${['Hemocultura','Hemocultura do cateter','Urocultura','Aspirado traqueal','Lavado broncoalveolar','Ponta de cateter','Líquor','Swab de vigilância','Secreção de ferida','Líquido ascítico','Líquido pleural'].map(x=>`<option value="${x}">`).join('')}</datalist>
 </div></details>
-<details class="step" data-st="s3"${G.st.s3?' open':''}><summary><b class="stn">4</b><span>Escalas e metas do dia<small>As mesmas da aba Escalas, mais o FAST HUGS BID</small></span><em class="stc" id="stc-s3" hidden></em></summary><div class="stb">
+<details class="step" data-st="s3"${G.st.s3?' open':''}><summary><b class="stn">3</b><span>Escalas e metas do dia<small>As mesmas da aba Escalas, mais o FAST HUGS BID</small></span><em class="stc" id="stc-s3" hidden></em></summary><div class="stb">
 ${scalesHTML()}
 ${metasHTML()}
 </div></details>
-<details class="step" data-st="s4"${G.st.s4?' open':''}><summary><b class="stn">5</b><span>Comparar com ontem<small>opcional: mostra o que melhorou, piorou e as metas NOC</small></span><em class="stc" id="stc-s4" hidden></em></summary><div class="stb">
+<details class="step" data-st="s4" hidden><summary><b class="stn">0</b><span>Comparar com ontem<small>opcional: mostra o que melhorou, piorou e as metas NOC</small></span><em class="stc" id="stc-s4" hidden></em></summary><div class="stb">
 <label class="fld" for="g-ontem"><span>Comparar com ontem (opcional)</span><small>Cole a evolução ou os dados de ontem. O resultado mostra o que melhorou, o que piorou e se a meta NOC de cada diagnóstico foi atingida.</small><textarea id="g-ontem" rows="4" placeholder="Ex.: ontem PAM 70 sem noradrenalina, afebril, balanço +400, diurese 1.400 mL, Braden 13, sem lesão sacral."></textarea></label>
 </div></details>
-<details class="step" data-st="sb"${G.st.sb?' open':''}><summary><b class="stn">6</b><span>Passagem de plantão (SBAR)<small>no modelo da folha da UTI Adulto; abre e edita a qualquer hora</small></span><em class="stc" id="stc-sb" hidden></em></summary><div class="stb" id="g-sbar"></div></details>
+<details class="step" data-st="sb"${G.st.sb?' open':''}><summary><b class="stn">4</b><span>Passagem de plantão (SBAR)<small>no modelo da folha da UTI Adulto; abre e edita a qualquer hora</small></span><em class="stc" id="stc-sb" hidden></em></summary><div class="stb" id="g-sbar"></div></details>
 </div>
 <div class="acts gact"><button id="g-go" class="btn" type="button">Gerar diagnósticos</button><button id="g-sbfill2" class="btn sec" type="button">Preencher só o SBAR</button><button id="g-stop" class="btn sec" type="button" hidden>Parar</button><button id="g-copy" class="btn sec" type="button" hidden>Copiar plano</button><button id="g-clr" class="btn sec" type="button">Limpar tudo</button></div>
 <p id="g-st" class="gst" role="status" aria-live="polite"></p>
@@ -2122,7 +2243,7 @@ ${evI('ev-dieta','Dieta',E.dieta,'ex.: Dieta enteral 40 mL/h, ou Jejum para bron
 <small class="gsub">Ventilação mecânica: só entra no texto se preencher.</small><div class="evg">${EVVM.map(([k,l])=>evI('ev-v-'+k,l,E.vm[k],k==='modo'?'ex.: PCV':'')).join('')}</div></div>
 <div class="escg"><h3>O</h3><small class="gsub">“Normal” põe a sua frase de exame normal no sistema. Depois mude só o que estiver alterado.</small><div class="acts"><button type="button" class="btn sec" id="ev-onall">Normal nos vazios</button><button type="button" class="btn sec" id="ev-onedit" aria-expanded="false">Minhas frases</button></div><div id="ev-onfr" hidden></div><div class="evg evw">${EVO.map(([k,l])=>`<div class="evon">${evI('ev-o-'+k,l,E.o[k],k==='geral'?'ex.: REG, corada, hidratada…':'')}<button type="button" class="btn sec evnb" tabindex="-1" data-on="${k}" aria-label="Normal em ${l}">Normal</button></div>`).join('')}</div></div>
 <div class="escg"><h3>Metas</h3><div class="evg evw">${EVMT.map(([k,l])=>evI('ev-t-'+k,l,E.metas[k],'ex.: NA')).join('')}</div></div>
-<div class="escg"><h3>Diagnósticos e intervenções de enfermagem</h3><p class="appauto"><b>Sugestão automática por regras.</b> O que o botão acrescenta aqui sai dos dados do paciente (achados, dispositivos, exames alterados, controles). Revise antes de copiar.</p>${evF('ev-dx','Diagnósticos (um por linha)',E.dx,'ex.: Risco de infecção (00004), relacionado a procedimento invasivo',3)}${evF('ev-iv','Intervenções (uma por linha)',E.iv,'',8)}
+<div class="escg"><h3>Diagnósticos e intervenções de enfermagem</h3><p class="appauto"><b>Sugestão automática por regras.</b> O que o botão acrescenta aqui sai dos dados do paciente (achados, dispositivos, exames alterados, controles). Revise antes de copiar.</p>${evF('ev-dx','Diagnósticos (um por linha)',E.dx,'ex.: Risco de infecção (00004), relacionado a procedimento invasivo',3)}<small class="gsub" id="ev-dxh"></small>${evF('ev-iv','Intervenções (uma por linha)',E.iv,'',8)}
 <div class="acts"><button id="ev-sug" class="btn sec" type="button">Sugerir de novo</button></div><div id="ev-lac"></div></div>
 ${evPendSecHTML()}
 <div class="escg"><h3>Observações realizadas durante o plantão</h3>${evF('ev-obs','Observações',E.obs,'',2)}</div>
@@ -2132,7 +2253,7 @@ ${evPendSecHTML()}
 ${evTrendHTML()}
 </div></section>`;
  evBind();evUpd()}
-function evUpd(){const o=document.getElementById('ev-out');if(o)o.textContent=evText();const dd=document.getElementById('ev-dd');if(dd){const du=evDays(E.adm,E.dia),di=evDays(E.ih,E.dia);dd.textContent=du!=null?`D${du} UTI / D${di??'?'} IH${di==null?' (coloque a internação no hospital)':''}`:'Coloque a admissão na UTI para contar os dias.'}
+function evUpd(){evAutoDx();evDxHint();const o=document.getElementById('ev-out');if(o)o.textContent=evText();const dd=document.getElementById('ev-dd');if(dd){const du=evDays(E.adm,E.dia),di=evDays(E.ih,E.dia);dd.textContent=du!=null?`D${du} UTI / D${di??'?'} IH${di==null?' (coloque a internação no hospital)':''}`:'Coloque a admissão na UTI para contar os dias.'}
  const m=document.getElementById('ev-msg');if(m)m.textContent=E.msg;
  const go=document.getElementById('ev-go');if(go){go.disabled=E.busy;go.textContent=E.busy?'Montando…':'Montar a evolução'}
  const lw=document.getElementById('ev-livrew');if(lw)lw.hidden=false;const gh=document.getElementById('ev-gohint');if(gh)gh.textContent=SAMPLE===null?'Traz a evolução de ontem, coloca os dados de hoje nos campos e acrescenta diagnósticos e prescrições de enfermagem por regras, sem repetir o que já está lá. Funciona melhor com rótulos: Controles:, Exames:, Neuro:, AP:, Dieta:.':'Traz a evolução de ontem, coloca os dados de hoje nos campos e acrescenta os diagnósticos de enfermagem com “relacionado a” e as prescrições, sem repetir o que já está lá.';
@@ -2147,10 +2268,10 @@ function evUpd(){const o=document.getElementById('ev-out');if(o)o.textContent=ev
 function evBind(){
  const tx=(id,set)=>{const el=document.getElementById(id);if(el)el.addEventListener('input',()=>{set(el.value);evUpd()})};
  tx('ev-ant',v=>E.ant=v);tx('ev-rot',v=>{E.rot=v;const i=PTS.indexOf(E);const c=document.querySelector(`.evpt[data-pt="${i}"]`);if(c)c.firstChild.textContent=evLab(E,i);const bl=document.getElementById('ev-barlab');if(bl)bl.textContent=evLab(E,i)});tx('ev-livre',v=>E.livre=v);tx('ev-uti',v=>E.uti=v);tx('ev-adm',v=>E.adm=v);tx('ev-ih',v=>E.ih=v);tx('ev-dia',v=>{const o=E.dia;E.dia=v||evToday();if(o!==E.dia&&E.hist)delete E.hist[o]});tx('ev-cdia',v=>E.cdia=v);
- for(const k of ['motivo','jafez','cult','transf','hma','s','dieta','lab','dx','iv','obs'])tx('ev-'+k,v=>E[k]=v);
+ for(const k of ['motivo','jafez','cult','transf','hma','s','dieta','lab','iv','obs'])tx('ev-'+k,v=>E[k]=v);tx('ev-dx',v=>{E.dx=v;E.dxMode=v.trim()&&v.trim()===String(E.dxAuto||'').trim()?'auto':'manual'});
  for(const [k] of EVHMP)tx('ev-h-'+k,v=>E.hmp[k]=v);for(const [k] of EVMED)tx('ev-m-'+k,v=>E.med[k]=v);for(const [k] of EVCT)tx('ev-c-'+k,v=>E.ctrl[k]=v);for(const [k] of EVVM)tx('ev-v-'+k,v=>E.vm[k]=v);for(const [k] of EVO)tx('ev-o-'+k,v=>E.o[k]=v);for(const [k] of EVMT)tx('ev-t-'+k,v=>E.metas[k]=v);
  const root=view.querySelector('.evo');
-root.addEventListener('click',e=>{const t=e.target;const nb=t.closest('[data-on]');
+root.addEventListener('click',e=>{const t=e.target;if(t.id==='ev-dxauto'){E.dxMode='auto';E.dx='';E.dxAuto='';const el=document.getElementById('ev-dx');if(el)el.value='';evUpd();evSave();return}const nb=t.closest('[data-on]');
   if(nb){const k=nb.dataset.on,F=evFr();E.o[k]=F[k]||'';const el=document.getElementById('ev-o-'+k);if(el){el.value=E.o[k];el.focus();try{el.setSelectionRange(el.value.length,el.value.length)}catch{}}evUpd();return}
   if(t.id==='ev-onall'){const F=evFr();for(const [k] of EVO)if(!evStr(E.o[k])&&F[k]){E.o[k]=F[k];const el=document.getElementById('ev-o-'+k);if(el)el.value=F[k]}evUpd();return}
   if(t.id==='ev-onedit'){const w=document.getElementById('ev-onfr');const op=w.hidden;w.hidden=!op;t.setAttribute('aria-expanded',String(op));if(op)w.innerHTML=evFrHTML();return}
@@ -2375,7 +2496,7 @@ function evGenLoad(x){x=x||E;if(!x||!x.gen){evGenBlank();return}const s=JSON.par
  if(x.genShift&&x.genShift!==cur){const [od]=x.genShift.split('|'),[nd,nt]=cur.split('|');const prev={from:x.genShift};
   const inter=(G.sbEd.inter!==undefined?G.sbEd.inter:(G.sbCl&&G.sbCl.inter))||'';if(String(inter).trim())prev.inter=String(inter).trim();delete G.sbEd.inter;if(G.sbCl)G.sbCl.inter='';
   if(G.sv.trim())prev.sv=G.sv.trim();G.sv='';
-  if(od!==nd){if(!G.ontem.trim()&&(G.sv24.trim()||G.lab.trim()))G.ontem=[G.sv24.trim()&&'Controle 24 h de '+evBR(od)+':\n'+G.sv24.trim(),G.lab.trim()&&'Exames de '+evBR(od)+':\n'+G.lab.trim()].filter(Boolean).join('\n\n');G.sv24='';G.lab='';delete G.sbEd.bh;delete G.sbEd.c24;delete G.sbEd.labs;delete G.sbEd.duti;delete G.sbEd.dih}
+  if(od!==nd){G.sv24='';G.lab='';delete G.sbEd.bh;delete G.sbEd.c24;delete G.sbEd.labs;delete G.sbEd.duti;delete G.sbEd.dih}
   G.turno=nt;G.res=null;x.genPrev=prev.inter||prev.sv?prev:null;x.genShift=cur;x.gen=evGenSnap()}}
 function evSwitch(n){evGenStore(false);E=n;evGenLoad(E);evSave()}
 const evPrevHTML=()=>{const p=E&&E.genPrev;if(!p)return '';return `<div class="evprev"><b>Do plantão anterior (${esc(evShiftLab(p.from))})</b> <small>não vai para a folha</small>${p.inter?`<p><i>Intercorrências:</i> ${esc(p.inter)}</p>`:''}${p.sv?`<p><i>Sinais vitais:</i> ${esc(p.sv)}</p>`:''}<div class="acts">${p.inter?'<button type="button" class="btn sec" id="g-prevuse">Usar as intercorrências de novo</button>':''}<button type="button" class="btn sec" id="g-prevok">Já vi</button></div></div>`};
@@ -2424,13 +2545,6 @@ ${evText()}
  E.lac=(Array.isArray(v.lacunas)?v.lacunas:[]).map(evStr).filter(Boolean).slice(0,8);
  return `Acrescentei ${nd.length} ${nd.length===1?'diagnóstico':'diagnósticos'} e ${ni.length} ${ni.length===1?'prescrição':'prescrições'} de enfermagem.`}
 // ---------- App sem Claude: preenchimento e sugestões por regras ----------
-const RL={
- low:t=>String(t||''),
- nums:t=>(String(t||'').match(/[+\-−]?\d[\d.]*(?:,\d+)?/g)||[]).map(XN).filter(x=>isFinite(x)),
- has:t=>{t=String(t||'').trim();return !!t&&!/^(?:n[aã]o|sem|nega|nenhum|nenhuma|-|—)\b/i.test(t)},
- lv(txt,re){const m=re.exec(String(txt||''));return m?XN(m[1]):null},
- fmt:v=>String(v).replace('.',',')
-};
 const RLSYS=[['neuro',/^(?:neuro(?:l[oó]gico)?|nrl)\s*[:\-]\s*/i],['acv',/^(?:acv|cardio(?:vascular)?|cv|hemodin[aâ]mic[oa])\s*[:\-]\s*/i],['ap',/^(?:ap|resp(?:irat[oó]rio)?|pulmonar)\s*[:\-]\s*/i],['abd',/^(?:abd(?:ome)?|abdominal|tgi)\s*[:\-]\s*/i],['mmss',/^mmss\s*[:\-]\s*/i],['mmii',/^mmii\s*[:\-]\s*/i],['les',/^(?:les[oõ]es|pele)\s*[:\-]\s*/i],['geral',/^(?:geral|estado geral|eg)\s*[:\-]\s*/i]];
 const RLHDR=[['s',/^(?:s|subjetivo|avalia[cç][aã]o)\s*[:\-]\s*/i],['dieta',/^dieta\s*[:\-]\s*/i],['lab',/^(?:exames?(?: de hoje)?|labs?|laborat[oó]rio|gaso(?:metria)?)\s*[:\-]\s*/i],['ctrl',/^(?:controles?(?: 24 ?h)?|sinais vitais|ssvv|sv|controle 24 ?h)\s*[:\-]\s*/i],['obs',/^(?:obs(?:erva[cç][oõ]es)?|pend[eê]ncias?|pendente)\s*[:\-]\s*/i],['hma',/^(?:intercorr[eê]ncias?|hma|eventos?)\s*[:\-]\s*/i],['vm',/^(?:vm|ventila[cç][aã]o(?: mec[aâ]nica)?|par[aâ]metros)\s*[:\-]\s*/i],['dva',/^(?:dva|vasoativ[oa]s?|drogas vasoativas)\s*[:\-]\s*/i],['sed',/^seda[cç][aã]o\s*[:\-]\s*/i],['ana',/^analgesia\s*[:\-]\s*/i],['bnm',/^bnm\s*[:\-]\s*/i],['pro',/^profilaxias?\s*[:\-]\s*/i],['cult',/^culturas?\s*[:\-]\s*/i]];
 const RLLABG=['Gaso','Gaso ven.','Hemato','Eletról.','Renal','Hepát.','Infecc.','Coag.','Card.','Pânc.','Metab.'];
@@ -2482,95 +2596,6 @@ async function evFillRules(){
  evSyncIv();E.livreUsed=E.livre;
  return `Coloquei os dados de hoje em ${n} ${n===1?'campo':'campos'}, por regras.${rem.length?` Tirei ${rem.join(', ')} dos dispositivos.`:''}${fin.length?` Passei ${fin.join(', ')} para Já fez.`:''} Confira onde cada dado ficou.`}
 
-function rlCtx(){const o=E.o||{},m=E.med||{},c=E.ctrl||{},vm=E.vm||{};
- const dv=evDev().map(d=>d.n),dvs=dv.join(' | ');
- const why=[E.motivo,E.hma].join('\n');const all=[why,E.s,E.obs,E.cult,Object.values(o).join('\n'),Object.values(m).join('\n'),dvs].join('\n');
- const L=String(E.lab||'')+'\n'+String(E.cdia||'');
- const lv=re=>RL.lv(L,re);const R='\\s*[:=]?\\s*(\\d+(?:[.,]\\d+)?)';const X=s=>new RegExp('(?:^|[^a-zà-ú])(?:'+s+')'+R,'i');
- const pam=RL.nums(c.pam),pas=RL.nums(c.pas),fc=RL.nums(c.fc),fr=RL.nums(c.fr),tax=RL.nums(c.tax),sp=RL.nums(c.spo2),hgt=RL.nums(c.hgt);
- const bhm=/([+\-−]?)\s*(\d[\d.]*(?:,\d+)?)/.exec(String(c.bh||''));const bh=bhm?(bhm[1]==='-'||bhm[1]==='−'?-XN(bhm[2]):XN(bhm[2])):null;
- const diu=RL.nums(c.diu)[0];
- let acc=bh||0,accN=bh!=null?1:0;for(const d of Object.keys(E.hist||{}).filter(d=>d<E.dia).sort().slice(-2)){const mm=/([+\-−]?)\s*(\d[\d.]*(?:,\d+)?)/.exec(String(((E.hist[d]||{}).ctrl||{}).bh||''));if(mm){acc+=mm[1]==='-'||mm[1]==='−'?-XN(mm[2]):XN(mm[2]);accN++}}
- let plq=lv(X('plaq(?:uetas)?|plt'));if(plq!=null&&plq<1000)plq*=1000;
- const fio=RL.nums(vm.fio2)[0]??RL.lv(all,/fi\s?o2\s*[:=]?\s*(\d+)/i);const peep=RL.nums(vm.peep)[0]??RL.lv(all,/peep\s*[:=]?\s*(\d+)/i);
- const gcs=RL.lv(all,/(?:glasgow|gcs|ecg)\s*(?:de\s*)?[:=]?\s*(\d{1,2})/i);const rass=RL.lv(all,/rass\s*[:=]?\s*([+\-−]?\d)/i);
- const pm=/\bpic\s*(?:de\s*)?[:=]?\s*(?:at[eé]\s*)?(\d+)(?:\s*(?:a|-|–|at[eé])\s*(\d+))?/i.exec(all+'\n'+Object.values(c).join(' '));const pic=pm?Math.max(+pm[1],+(pm[2]||0)):null;
- const cpot=RL.lv(all,/cpot\s*[:=]?\s*(\d+)/i),bps=RL.lv(all,/\bbps\s*[:=]?\s*(\d+)/i),eva=RL.lv(all,/\b(?:eva|en|escala num[eé]rica)\s*[:=]?\s*(\d+)/i)??RL.lv(all,/\b(\d{1,2})\s*\/\s*10\b/);
- return {why,all,dv,dvs,m,o,c,vm,pam:pam.length?Math.min(...pam):null,pas:pas.length?Math.min(...pas):null,fcM:fc.length?Math.max(...fc):null,frM:fr.length?Math.max(...fr):null,taxM:tax.length?Math.max(...tax):null,spm:sp.length?Math.min(...sp):null,hgt,bh,acc,accN,diu,
-  hb:lv(X('hb|hgb|hemoglobina')),plq,inr:lv(X('inr|rni')),cr:lv(X('cr|creat(?:inina)?')),k:lv(X('k\\+?|pot[aá]ssio')),na:lv(X('na\\+?|s[oó]dio')),mg:lv(X('mg|magn[eé]sio')),lac:lv(X('lac(?:tato)?')),
-  pf:RL.lv(L+'\n'+all,new RegExp('(?:p\\s?\\/\\s?f|rela[çc][aã]o p\\/f)'+R,'i')),po2:RL.lv(L+'\n'+all,X('pa?o2')),fio,peep,gcs,rass,pic,cpot,bps,eva,
-  vmOn:/\btot\b|\btqt\b|traqueo|intubad|cânula|canula orotraq/i.test(dvs+' '+(o.ap||''))||RL.has(vm.modo),
-  dva:RL.has(m.dva)?m.dva:'',sed:RL.has(m.sed)?m.sed:'',bnm:RL.has(m.bnm)?m.bnm:''}}
-const RLT=(t,f,ev)=>`${t}${f.length?', relacionado a '+sjoinE(f):''}${ev&&ev.length?', evidenciado por '+sjoinE(ev):''}`;
-const sjoinE=a=>{a=[...new Set(a.filter(Boolean))];return a.length<2?(a[0]||''):a.slice(0,-1).join(', ')+' e '+a[a.length-1]};
-function rlRules(){const C=rlCtx(),w=C.why,A=C.all,out=[];const F=RL.fmt;
- const neu=/\bhsa\b|hemorragia subaracn|\bav[ce]h?i?\b|acidente vascular|\btce\b|trauma(?:tismo)?\s+cr[aâ]ni|hemorragia intra(?:craniana|parenquimatosa)|hematoma (?:sub|extra)dural|hipertens[aã]o intracraniana|craniotom|craniectom|tumor cerebral|neoplasia cerebral|encefalite|meningite|mal epil[eé]ptico|estado de mal|p[oó]s[- ]?pcr|parada cardiorrespirat/i;
- const sep=/seps|s[eé]ptic/i,bleedRe=/\bhda\b|\bhdb\b|hemorragia digestiva|sangramento|hemorr[aá]gic|politrauma|varizes|melena|hemat[eê]mese|anticoagula/i;
- const dvT=re=>C.dv.filter(d=>re.test(d));
- // 1. perfusão cerebral
- {const mm=neu.exec(w)||neu.exec(C.dvs);if(mm||dvT(/\bdve\b|\bpic\b/i).length){const f=[];const nm=mm?mm[0].trim():'';f.push(nm?`lesão neurológica aguda (${/^[a-zà-ú]/.test(nm)?nm.toLowerCase():nm.toUpperCase()})`:'lesão neurológica aguda');
-  if(C.pic!=null&&C.pic>20)f.push(`hipertensão intracraniana (PIC ${C.pic} mmHg)`);if(C.pam!=null&&C.pam<65)f.push(`hipotensão (PAM mín ${F(C.pam)})`);if(C.na!=null&&(C.na<135||C.na>155))f.push(`disnatremia (Na ${F(C.na)})`);if(C.taxM!=null&&C.taxM>=37.5)f.push(`febre (Tax máx ${F(C.taxM)} °C)`);
-  const iv=['Avaliar pupilas, Glasgow ou RASS e força de 1/1 h; comunicar queda de 2 pontos no Glasgow, anisocoria ou déficit novo','Manter cabeça alinhada em posição neutra, sem compressão das jugulares pela fixação do tubo'];
-  if(C.pic!=null||dvT(/\bdve\b|\bpic\b/i).length)iv.unshift('Registrar PIC e PPC de 1/1 h e manter a DVE no nível prescrito; comunicar PIC acima de 22 mmHg por mais de 5 min ou PPC fora da meta prescrita');
-  out.push({c:'00201',t:RLT('Risco de perfusão tissular cerebral ineficaz (00201)',f),iv})}}
- // 2. choque e perfusão
- {const ev=[];if(C.dva)ev.push(`uso de DVA (${C.dva.split(/;\s*|,\s+/)[0].trim()})`);if(C.pam!=null&&C.pam<65)ev.push(`PAM mínima de ${F(C.pam)} mmHg`);if(C.lac!=null&&C.lac>2)ev.push(`lactato de ${F(C.lac)}`);if(/tec\s*(?:>|acima|maior)|enchimento capilar (?:lento|>)|livedo|mottling|extremidades fri/i.test(A))ev.push('má perfusão periférica ao exame');
-  if(ev.length){const f=[];if(sep.test(w))f.push('choque séptico');else if(/cardiog/i.test(w))f.push('choque cardiogênico');else if(bleedRe.test(w))f.push('perda volêmica');else f.push('instabilidade hemodinâmica');if(C.sed&&C.pam!=null&&C.pam<65)f.push('sedação contínua');
-   const iv=['Registrar PAM de 1/1 h e ajustar a DVA pela meta prescrita; comunicar PAM abaixo da meta, extremidades frias ou TEC acima de 3 s'];if(C.lac!=null&&C.lac>2)iv.push('Colher lactato no horário prescrito e comunicar se não estiver caindo');
-   out.push({c:'00204',t:RLT('Perfusão tissular periférica ineficaz (00204)',f,ev),iv})}
-  else if(sep.test(w))out.push({c:'00205',t:RLT('Risco de choque (00205)',['sepse']),iv:['Registrar PAM, FC e lactato conforme prescrição; comunicar PAM abaixo de 65 mmHg ou queda da diurese']})}
- // 3. sangramento e volume
- {const f=[];const bw=bleedRe.exec(w);if(bw)f.push(/anticoag/i.test(bw[0])?'anticoagulação':/politrauma/i.test(bw[0])?'politrauma':/\bhda\b|digestiva|melena|hemat[eê]mese|varizes/i.test(bw[0])?'hemorragia digestiva':'sangramento recente');
-  if(C.plq!=null&&C.plq<50000)f.push(`plaquetopenia (${Math.round(C.plq/1000)} mil)`);if(C.inr!=null&&C.inr>1.5)f.push(`coagulopatia (INR ${F(C.inr)})`);if(/heparina.*(?:plena|terap|bomba)|anticoagula[cç][aã]o plena/i.test(A)&&!f.includes('anticoagulação'))f.push('anticoagulação');
-  if(f.length){out.push({c:'00374',t:RLT('Risco de sangramento excessivo (00374)',f),iv:['Observar sangramento em sondas, drenos, punções, urina e evacuações a cada turno; comunicar exteriorização, queda de Hb ou instabilidade','Evitar punções desnecessárias e fazer compressão prolongada após retirar cateteres']});
-   const ev=[];if(C.hb!=null&&C.hb<8)ev.push(`Hb de ${F(C.hb)}`);if(C.pam!=null&&C.pam<65)ev.push(`PAM mínima de ${F(C.pam)} mmHg`);if(C.fcM!=null&&C.fcM>110)ev.push(`FC até ${F(C.fcM)}`);
-   if(bw&&!/anticoag/i.test(bw[0])&&ev.length)out.push({c:'00421',t:RLT('Volume de líquidos inadequado (00421)',['perda sanguínea'],ev),iv:['Manter dois acessos calibrosos pérvios e conferir com o banco de sangue os hemocomponentes prescritos']})}}
- // 4. troca de gases
- {const ev=[];if(C.pf!=null&&C.pf<300)ev.push(`P/F de ${F(C.pf)}`);if(C.po2!=null&&C.po2<60)ev.push(`PaO2 de ${F(C.po2)}`);if(C.spm!=null&&C.spm<92)ev.push(`SpO2 mínima de ${F(C.spm)}%`);if(C.vmOn&&C.fio!=null&&C.fio>=50)ev.push(`FiO2 de ${F(C.fio)}%`);if(C.vmOn&&C.peep!=null&&C.peep>=10)ev.push(`PEEP de ${F(C.peep)}`);
-  if(ev.length||/\bsdra\b|\bards\b/i.test(w)){const f=[];if(/\bsdra\b|\bards\b/i.test(w))f.push('SDRA');else if(/pneumon|\bpav\b|broncoaspir/i.test(A))f.push('pneumonia');if(/congest|edema agudo|eap\b/i.test(A))f.push('congestão pulmonar');if(!f.length)f.push('alteração da relação ventilação-perfusão');
-   const iv=['Registrar SpO2, FiO2, PEEP e pressões de pico e platô de 2/2 h; comunicar SpO2 abaixo da meta prescrita ou platô acima de 30 cmH2O'];if(C.vmOn)iv.push('Aspirar a via aérea só quando houver secreção, com sistema fechado e pré-oxigenação');
-   out.push({c:'00030',t:RLT('Troca de gases prejudicada (00030)',f,ev.length?ev:null),iv})}}
- // 5. aspiração
- {const f=[];const va=dvT(/\btot\b|\btqt\b|traqueo/i);if(va.length)f.push(`via aérea artificial (${va.map(x=>x.split(/\s/)[0].toUpperCase()).join(', ')})`);if((C.gcs!=null&&C.gcs<=8)||(C.rass!=null&&C.rass<=-3))f.push('rebaixamento do nível de consciência');if(dvT(/\bsne\b|\bsng\b|\bsoe\b|sonda (?:naso|oro)|gastrostom/i).length||/enteral|\bsne\b|\bsng\b/i.test(E.dieta||''))f.push('dieta por sonda');if(/disfagia|guss/i.test(A))f.push('disfagia');
-  if(f.length){const iv=[];if(va.length)iv.push('Conferir a pressão do cuff entre 20 e 30 cmH2O de 6/6 h e antes da higiene oral');if(f.includes('dieta por sonda'))iv.push('Conferir a posição da sonda antes de cada dieta ou medicação e pausar a dieta em procedimentos com cabeceira baixa');if(!iv.length)iv.push('Manter jejum oral até avaliação da deglutição e cabeceira elevada nas refeições');
-   out.push({c:'00039',t:RLT('Risco de aspiração (00039)',f),iv})}}
- // 6. volume excessivo
- {const ev=[];if(C.bh!=null&&C.bh>=1500)ev.push(`BH de +${C.bh.toLocaleString('pt-BR')} mL em 24 h`);if(C.accN>=2&&C.acc>=3000)ev.push(`BH acumulado de +${C.acc.toLocaleString('pt-BR')} mL`);if(/anasarca|edema\s*(?:\+{2,}|de\s*\d\+|generaliz|important)|\d\+\/4\+/i.test(A))ev.push('edema');
-  if(ev.length){const f=[];if(sep.test(w)||C.dva)f.push('reposição volêmica');if(C.cr!=null&&C.cr>1.5)f.push('disfunção renal');if(/insufici[eê]ncia card|\bic\b|cardiog/i.test(w))f.push('disfunção cardíaca');if(!f.length)f.push('aporte de líquidos maior que as perdas');
-   out.push({c:'00026',t:RLT('Volume de líquidos excessivo (00026)',f,ev),iv:['Registrar BH parcial de 6/6 h e o acumulado; comunicar BH acima do planejado','Pesar o paciente diariamente quando possível e avaliar edema e ausculta pulmonar']})}}
- // 7. renal e eletrólitos
- {const trs=dvT(/di[aá]lise|shilley|permcath|mahurkar/i).length||/hemodi[aá]lise|\bhd\b|\btrs\b|\bcrrt\b|\bcvvhd|di[aá]lise/i.test(A);const f=[];
-  if(trs){f.push('terapia renal substitutiva');if(C.k!=null&&(C.k<3.5||C.k>5))f.push(`potássio de ${F(C.k)}`);out.push({c:'00491',t:RLT('Risco de equilíbrio hidroeletrolítico prejudicado (00491)',f),iv:['Conferir o cateter de diálise (curativo, permeabilidade e selo) e registrar UF e balanço de cada sessão','Colher eletrólitos no horário prescrito e comunicar K, Na, Mg ou P fora da faixa']})}
-  else{if(C.cr!=null&&C.cr>1.5)f.push(`lesão renal aguda (Cr ${F(C.cr)})`);if(C.diu!=null&&C.diu<500)f.push(`oligúria (${C.diu.toLocaleString('pt-BR')} mL em 24 h)`);
-   if(f.length){if(C.pam!=null&&C.pam<65)f.push('hipotensão');else if(sep.test(w))f.push('sepse');out.push({c:'00203',t:RLT('Risco de perfusão renal ineficaz (00203)',f),iv:['Controlar diurese de 1/1 h pela SVD; comunicar diurese abaixo de 0,5 mL/kg/h por 2 h','Conferir com a farmácia os medicamentos nefrotóxicos e o ajuste de dose pela função renal']})}
-   const e=[];if(C.na!=null&&(C.na<135||C.na>145))e.push(`${C.na<135?'hiponatremia':'hipernatremia'} (Na ${F(C.na)})`);if(C.k!=null&&(C.k<3.5||C.k>5))e.push(`${C.k<3.5?'hipocalemia':'hipercalemia'} (K ${F(C.k)})`);if(C.mg!=null&&C.mg<1.7&&C.mg>=0.7)e.push(`hipomagnesemia (Mg ${F(C.mg)})`);
-   if(e.length)out.push({c:'00491',t:RLT('Risco de equilíbrio hidroeletrolítico prejudicado (00491)',e),iv:['Conferir as reposições de eletrólitos prescritas e a coleta de controle; comunicar K, Na ou Mg fora da faixa']})}}
- // 8. infecção
- {const inv=C.dv.map(d=>d.split(/[\s(]/)[0]).filter(x=>/^(?:cvc|picc|pai|svd|cvd|tot|tqt|dve|pic|dreno|cateter|shilley|permcath|sne|sng|avp)$/i.test(x));
-  if(inv.length){const f=[`procedimentos invasivos (${[...new Set(inv.map(x=>x.length<=4?x.toUpperCase():x.toLowerCase()))].join(', ')})`];if(C.vmOn)f.push('ventilação mecânica');
-   out.push({c:'00004',t:RLT('Risco de infecção (00004)',f),iv:['Inspecionar inserção e curativo dos cateteres a cada turno e registrar as datas; trocar conforme o protocolo da CCIH','Higienizar as mãos e desinfetar conectores com álcool 70% antes de cada manuseio dos cateteres']})}}
- // 9. pele
- {const les=/\blpp\b|les[aã]o por press|[uú]lcera por press|escara|est[aá]gio\s*[1-4i]/i.test(String((C.o||{}).les||'')+' '+A);
-  if(les)out.push({c:'00312',t:RLT('Lesão por pressão no adulto (00312)',['imobilidade no leito'].concat(C.sed?['sedação']:[]),['lesão registrada no exame da pele']),iv:['Fazer o curativo da lesão conforme prescrição e registrar estágio e medidas a cada troca','Aplicar Braden diariamente e inspecionar a pele, inclusive sob dispositivos, a cada mudança de decúbito']});
-  else{const f=[];if(C.sed||(C.rass!=null&&C.rass<=-2))f.push('sedação');if(C.bnm)f.push('bloqueio neuromuscular');if(C.dva)f.push('uso de DVA');if(C.vmOn&&!f.length)f.push('imobilidade no leito');if(/diarr|incontin/i.test(A))f.push('umidade');
-   if(f.length)out.push({c:'00304',t:RLT('Risco de lesão por pressão no adulto (00304)',['imobilidade no leito'].concat(f.filter(x=>x!=='imobilidade no leito'))),iv:['Aplicar Braden diariamente e inspecionar a pele, inclusive sob dispositivos, a cada mudança de decúbito']})}}
- // 10. TEV
- {const f=[];if(C.vmOn||C.sed)f.push('imobilidade');if(/politrauma|fratura|\btrm\b/i.test(w))f.push('trauma');if(/\bpo\b|p[oó]s[- ]?operat|cirurgi/i.test(w))f.push('pós-operatório');if(sep.test(w))f.push('sepse');
-  if(f.length)out.push({c:'00268',t:RLT('Risco de tromboembolismo venoso (00268)',f),iv:['Conferir a profilaxia de TEV prescrita e, se indicada, manter a compressão pneumática nos MMII']})}
- // 11. confusão
- {const ev=[];if(/cam-?icu\s*(?:\+|positiv|pos\b)/i.test(A))ev.push('CAM-ICU positivo');if(/delirium|delirante/i.test(A))ev.push('delirium');if(C.rass!=null&&C.rass>=2)ev.push(`RASS +${C.rass}`);else if(/agitad/i.test(A))ev.push('agitação');
-  if(ev.length){const f=[];if(C.sed)f.push('sedação');if(sep.test(w))f.push('sepse');if(neu.test(w))f.push('lesão neurológica');if(!f.length)f.push('doença crítica');out.push({c:'00128',t:RLT('Confusão aguda (00128)',f,ev),iv:['Aplicar CAM-ICU a cada turno, reorientar, manter ciclo dia e noite e comunicar agitação']})}}
- // 12. temperatura
- if(C.taxM!=null&&C.taxM>=37.8){const f=[];if(sep.test(w)||/infec|pneumon/i.test(A))f.push('processo infeccioso');if(neu.test(w))f.push('lesão neurológica');if(!f.length)f.push('doença crítica');
-  out.push({c:'00007',t:RLT('Hipertermia (00007)',f,[`Tax máxima de ${F(C.taxM)} °C`]),iv:[`Medir a temperatura de 2/2 h e aplicar as medidas de resfriamento prescritas; comunicar Tax de ${neu.test(w)?'37,5':'37,8'} °C ou mais`]})}
- // 13. dor
- {const ev=[];if(C.cpot!=null&&C.cpot>=3)ev.push(`CPOT ${C.cpot}`);if(C.bps!=null&&C.bps>=6)ev.push(`BPS ${C.bps}`);if(C.eva!=null&&C.eva>=4)ev.push(`dor ${C.eva}/10`);
-  if(ev.length){const f=[];if(/\bpo\b|p[oó]s[- ]?operat|cirurgi|dreno/i.test(w+' '+C.dvs))f.push('ferida cirúrgica e drenos');if(/politrauma|fratura|trauma/i.test(w))f.push('trauma');if(!f.length)f.push('agente lesivo físico');
-   out.push({c:'00132',t:RLT('Dor aguda (00132)',f,ev),iv:['Avaliar a dor com CPOT ou BPS de 4/4 h e 30 min após o analgésico; comunicar CPOT 3 ou mais ou BPS 6 ou mais']})}}
- // glicemia fora da meta entra só como prescrição
- const hg=C.hgt.filter(x=>x>=20);if(hg.some(x=>x<70||x>180))out.push({c:'',t:'',iv:[`HGT conforme protocolo; comunicar abaixo de 70 ou acima de 180 mg/dL (houve ${hg.some(x=>x<70)?'hipoglicemia':'hiperglicemia'})`]});
- // uma linha por código
- const seen=new Set();return {C,R:out.filter(r=>{if(!r.c)return true;if(seen.has(r.c))return false;seen.add(r.c);return true})}}
 function rlLac(C){const L=[];const c=E.ctrl||{};
  if(!evStr(c.diu))L.push('Diurese das 24 h em branco.');if(!evStr(c.bh))L.push('BH das 24 h em branco.');if(!evStr(c.pam)&&!evStr(c.pas))L.push('PA ou PAM em branco.');if(!evStr(c.tax))L.push('Temperatura em branco.');
  if(C.vmOn&&!(evStr(E.vm.modo)&&evStr(E.vm.peep)&&evStr(E.vm.fio2)))L.push('Paciente em via aérea artificial com parâmetros da VM incompletos.');
