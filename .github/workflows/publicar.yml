@@ -1,0 +1,33 @@
+# Publica o site no GitHub Pages a cada push em main ou em claude/**.
+# Copia os arquivos do commit para a branch gh-pages; o Pages serve a gh-pages (Settings > Pages > Branch: gh-pages, / (root)).
+name: Publicar no Pages
+on:
+  push:
+    branches: ['main', 'claude/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: publicar-pages
+  cancel-in-progress: false
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copiar o site para a branch gh-pages
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          if [ ! -f index.html ] || [ ! -f sw.js ]; then echo "Sem index.html/sw.js neste commit; nada publicado."; exit 0; fi
+          mkdir /tmp/site
+          tar --exclude=./.git --exclude=./.github -cf - . | tar -xf - -C /tmp/site
+          cd /tmp/site
+          touch .nojekyll
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Site de ${GITHUB_SHA::7} (${GITHUB_REF_NAME})"
+          git push -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
