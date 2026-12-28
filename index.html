@@ -371,6 +371,25 @@ html.skA .btn{border-radius:6px}
 html.skA .sec-h{border-top-width:3px}
 .beds{display:none}
 details.step[hidden],label.fld[hidden]{display:none!important}
+/* Quadros por diagnóstico */
+.qmode{display:flex;gap:6px;margin:10px 0 6px}.qmode .tab{text-decoration:none;display:inline-flex;align-items:center}.qmode .tab[aria-current=true]{background:var(--noc);color:#fff;border-color:var(--noc)}
+body.dxv #tiles,body.dxv #legend{display:none!important}
+.dxw{display:grid;gap:14px}
+.dxl{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 0}
+.dxl .count,.dxl .note{padding:4px 12px;margin:0}
+.dxl button{all:unset;box-sizing:border-box;display:flex;gap:10px;justify-content:space-between;align-items:center;width:100%;padding:9px 12px;border-top:1px solid var(--line);cursor:pointer}
+.dxl button[aria-current=true]{background:var(--nocF);box-shadow:inset 4px 0 0 var(--noc)}
+.dxl button:focus-visible{outline:2px solid var(--noc);outline-offset:-2px}
+.dxl .ct{flex:none;min-width:28px;text-align:center;background:var(--nocF);color:var(--noc);border-radius:12px;font-weight:800;font-size:13px;padding:1px 8px}
+.dxt{display:inline-block;font-size:11.5px;font-weight:700;border-radius:4px;padding:0 6px;border:1px solid var(--line);vertical-align:middle}
+.dxt.r{color:light-dark(#7a5300,#e3b341)}.dxt.f{color:light-dark(#b42318,#ff7b72)}
+.dxd h3{margin:6px 0 2px;font-size:20px}.dxin{margin:0 0 10px}.dxin a{white-space:nowrap}
+.dxh{margin:14px 0 6px;font-size:15px}.dxh small{color:var(--soft);font-weight:600}
+.dxq{border:1px solid var(--line);border-left:5px solid var(--c);border-radius:8px;padding:6px 12px 10px;margin:0 0 10px;background:var(--card)}
+.dxq .dxh{margin:4px 0 6px}.dxq .dxh a{color:inherit}
+.dxd #dx-back{margin-bottom:6px}
+@media(min-width:1000px){.dxw{grid-template-columns:340px minmax(0,1fr);align-items:start}.dxl{position:sticky;top:10px;max-height:calc(100vh - 20px);overflow:auto}}
+
 /* Mapa da UTI */
 .evpsw{display:flex;gap:6px;margin:0 0 10px}.evpsw .btn[aria-pressed=true]{background:var(--noc);color:#fff;border-color:var(--noc)}
 .evmsum{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.evmsum span{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:3px 9px;font-size:14px}.evmsum b{color:var(--noc)}
@@ -448,6 +467,7 @@ details.step[hidden],label.fld[hidden]{display:none!important}
 
 </div>
 
+<div class="qmode" id="qmode" role="group" aria-label="Como ver"><a href="#diagnosticos" class="tab" id="qm-dx">Por diagnóstico</a><a href="#hsa" class="tab" id="qm-q">Por quadro</a></div>
 <nav class="tgs" id="tiles" aria-label="Quadros"></nav>
 <div class="legend" id="legend" hidden></div>
 </div></section>
@@ -971,13 +991,28 @@ function rlRules(){const C=rlCtx(),w=C.why,A=C.all,out=[];const F=RL.fmt;
  // uma linha por código
  const seen=new Set();return {C,R:out.filter(r=>{if(!r.c)return true;if(seen.has(r.c))return false;seen.add(r.c);return true})}}
 // ---------- Diagnósticos de enfermagem automáticos na evolução (por regras, sem o Claude) ----------
-function evAutoDx(){if(!E)return false;const cur=String(E.dx||'').trim();
+const EVQM=[['avcitl',/tromb[oó]lise|trombectomia/i],['avch',/\bavch\b|avc hemorr|hemorragia intraparenquim|hematoma intraparenquim|\bhip\b/i],['hsa',/\bhsa\b|subaracn/i],['tce',/\btce\b|trauma(?:tismo)?\s+cr[aâ]n/i],['hda',/\bhda\b|hemorragia digestiva alta|varizes? (?:de )?es[oô]fag|melena|hemat[eê]mese/i],['sepabd',/peritonite|(?:sepse|s[eé]ptico)[^\n;]*abdom/i],['sepse',/choque s[eé]ptico|\bsepse\b|s[eé]ptic/i],['cardio',/choque cardiog/i],['avc',/\bavci\b|avc isq|acidente vascular[^\n;]*isq|\bavc\b/i],['sdra',/\bsdra\b|\bards\b/i],['dialise',/hemodi[aá]lise|di[aá]lise|\btrs\b/i],['ira',/\blra\b|les[aã]o renal aguda|insufici[eê]ncia renal/i],['eme',/mal epil|estado de mal|status epil/i],['pcr',/p[oó]s[- ]?pcr|parada cardio/i],['trauma',/politrauma/i],['trm',/\btrm\b|raquimedular/i],['lap',/laparotomia|abdome aberto/i],['me',/morte encef/i],['iam',/\biam\b|infarto|angioplastia|\bscac?sst\b/i],['cad',/cetoacidose|\bcad\b|hiperosmolar/i],['pancr',/pancreatite/i],['queim',/queimad/i],['intox',/intoxica/i],['paliat',/paliativ|fim de vida/i],['sodio',/hiponatremia|hipernatremia|\bsiad|perdedora de sal/i],['tep',/\btep\b|tromboembolismo pulmonar|embolia pulmonar/i],['transf',/transfus[aã]o maci/i],['hepat',/cirrose|hepatopat|insufici[eê]ncia hep[aá]tica|encefalopatia hep/i],['ttor',/pneumot[oó]rax|hemot[oó]rax|t[oó]rax inst[aá]vel|fratura de costela|trauma tor[aá]c/i],['mening',/meningite|encefalite/i],['mgbs',/miastenia|guillain|\bsgb\b/i],['gest',/gestante|pu[eé]rpera|pr[eé][- ]?ecl[aâ]mpsia|ecl[aâ]mpsia|hellp|hemorragia p[oó]s[- ]?parto/i],['delirium',/delirium/i],['sdra',/insufici[eê]ncia respirat/i]];
+function evMotQ(x){const t=String((x||E).motivo||'');const hits=[];for(const [id,re] of EVQM){const m=re.exec(t);if(m&&!hits.some(h=>h.id===id))hits.push({id,i:m.index})}
+ if(hits.some(h=>h.id==='avcitl'||h.id==='avch'))for(let k=hits.length-1;k>=0;k--)if(hits[k].id==='avc')hits.splice(k,1);
+ if(hits.some(h=>h.id==='sepabd'))for(let k=hits.length-1;k>=0;k--)if(hits[k].id==='sepse')hits.splice(k,1);
+ return hits.sort((a,b)=>a.i-b.i).map(h=>S.find(s=>s.id===h.id)).filter(Boolean)}
+function evQDx(s,why){const out=[];for(const r of s.rows){if(r.pill)continue;const c=(/\((\d{5})\)/.exec(r.d)||[])[1];if(!c||!/^Risco\b/i.test(r.d))continue;
+ out.push({c,t:r.d.replace(/\s*[†*]+\s*$/,'').trim()+(why?', relacionado a '+why:''),q:s})}return out}
+function evMotLine(s){const t=String(E.motivo||'');const e=EVQM.find(x=>x[0]===s.id);const L=t.split('\n').map(l=>l.replace(/^[-•]\s*/,'').replace(/[;.]\s*$/,'').trim()).filter(Boolean);const l=(e&&L.find(x=>e[1].test(x)))||L[0]||s.short;return l.length>70?l.slice(0,68).replace(/\s\S*$/,'')+'…':l}
+function evAutoDx(silent){if(!E)return false;const cur=String(E.dx||'').trim();
  if(E.dxMode==='manual'||(E.dxMode===undefined&&cur))return false;if(cur&&cur!==String(E.dxAuto||'').trim())return false;
  let R;try{R=rlRules().R}catch{return false}
- const t=R.filter(r=>r.c).slice(0,5).map(r=>r.t).join('\n');if(t===cur){if(E.dxMode!=='auto'&&t)E.dxMode='auto';return false}
- E.dx=t;E.dxAuto=t;E.dxMode='auto';const el=document.getElementById('ev-dx');if(el&&document.activeElement!==el)el.value=t;return true}
+ const QD=[];for(const s of evMotQ(E))for(const d of evQDx(s,evMotLine(s)))if(!QD.some(z=>z.c===d.c))QD.push(d);
+ const RD=R.filter(r=>r.c);const qc=new Set(QD.map(d=>d.c));const pick=[],seen=new Set();const add=(c,t)=>{if(pick.length<5&&!seen.has(c)){seen.add(c);pick.push(t)}};
+ for(const r of RD)if(/evidenciado por/.test(r.t))add(r.c,r.t);
+ for(const r of RD)if(qc.has(r.c))add(r.c,r.t);
+ for(const d of QD)add(d.c,d.t);
+ for(const r of RD)add(r.c,r.t);
+ const t=pick.join('\n');if(t===cur){if(E.dxMode!=='auto'&&t)E.dxMode='auto';return false}
+ E.dx=t;E.dxAuto=t;E.dxMode='auto';if(!silent){const el=document.getElementById('ev-dx');if(el&&document.activeElement!==el)el.value=t}return true}
+function evAutoDxAll(){const o=E;let ch=false;try{for(const p of PTS){if(evEmpty(p))continue;E=p;if(evAutoDx(p!==o))ch=true}}finally{E=o}if(ch)evSave();return ch}
 function evDxHint(){const h=document.getElementById('ev-dxh');if(!h)return;const au=E.dxMode==='auto'&&String(E.dx||'').trim()&&String(E.dx).trim()===String(E.dxAuto||'').trim();
- const html=au?'Preenchidos sozinhos com os dados deste leito (diagnóstico, exame, dispositivos, exames e controles), os 5 mais importantes. Mudam quando os dados mudam. Se você escrever aqui, ficam como você deixou.':String(E.dx||'').trim()?'Você editou os diagnósticos, então eles não mudam sozinhos. <button type="button" class="btn sec" id="ev-dxauto">Voltar ao automático</button>':'Aparecem sozinhos quando houver dados do paciente (diagnóstico, exame, dispositivos, exames ou controles).';if(h.innerHTML!==html)h.innerHTML=html}
+ const html=au?`Preenchidos sozinhos pelo motivo de internamento${(()=>{const q=evMotQ(E);return q.length?' (quadro '+q.map(s=>s.n+'. '+esc(s.short)).join(', ')+')':''})()} e pelos dados deste leito (exame, dispositivos, exames e controles), os 5 mais importantes. Mudam quando os dados mudam. Se você escrever aqui, ficam como você deixou.`:String(E.dx||'').trim()?'Você editou os diagnósticos, então eles não mudam sozinhos. <button type="button" class="btn sec" id="ev-dxauto">Voltar ao automático</button>':'Aparecem sozinhos quando houver o motivo de internamento ou dados do paciente (exame, dispositivos, exames ou controles).';if(h.innerHTML!==html)h.innerHTML=html}
 function evToSb(p){let x;try{x=p||E}catch{return {}}if(!x)return {};const A={};const st=t=>String(t??'').trim();const has=t=>{t=st(t);return !!t&&!/^(?:n[aã]o|nega|sem|nenhum[a]?|-|—)\.?$/i.test(t)};
  const dia=x.dia||evToday();const mL=v=>/^[+\-−]?\d[\d.,]*$/.test(v)?v+' mL':v;
  const mot=st(x.motivo).split('\n').map(l=>l.replace(/^[-•]\s*/,'').replace(/[;.]\s*$/,'').trim()).filter(Boolean).join('; ');if(mot)A.motivo=mot;
@@ -1480,7 +1515,7 @@ ${critPrompt()}
 const genBtn=document.getElementById('gen');const trnBtn=document.getElementById('trn');
 const TOOLS=['gerar','escalas','protocolos','hic-esc','p-hic','p-eme','p-sep','p-rev','p-sdra','p-pocus','p-desm','transporte','calculadoras','lpp','treino','fontes','evolucao','plantao'];let lastQ=null;
 document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b||!b.dataset.v)return;if(Q){q.value='';Q='';clr.hidden=true}
- const v=b.dataset.v==='quadros'||b.dataset.v==='consulta'?(lastQ||S[0].id):b.dataset.v;
+ const v=b.dataset.v==='quadros'||b.dataset.v==='consulta'?(lastQ||'diagnosticos'):b.dataset.v;
  if(location.hash!=='#'+v)location.hash=v;else{cur=v;render()}
  if(b.dataset.v!=='quadros')view.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})});
 const ERR={not_granted:'A geração precisa da sua permissão para usar o Claude. Recarregue a página para ver o pedido de novo.',sampling_disabled:'O Claude não está disponível nesta conta.',rate_limited:'Muitos pedidos ou limite de uso atingido. Espere um pouco e tente de novo.',session_expired:'Sua sessão expirou. Entre de novo no Claude e tente outra vez.',refused:'O Claude não respondeu a este caso. Revise o texto e tente de novo.',invalid_json:'A resposta veio incompleta. Tente de novo.',prompt_too_large:'O texto ficou longo demais. Encurte os campos.',empty_completion:'A resposta veio vazia. Tente de novo.'};
@@ -2718,7 +2753,7 @@ ${dd('VM',t.vm?esc(vmD):nn)}${dd('DVA',t.dva?`<span class="evrd">${esc(x.med.dva
 ${dd('Dispositivos',(x.disp||[]).filter(d=>d.n.trim()).map(d=>{const n=d.d?evDays(d.d,dia):null;return esc(d.n.trim())+(n>0?` D${n}`:'')}).join('<br>')||nn)}${dd('Alertas',evAlerts(x).map(a=>`<span class="evam">${esc(a)}</span>`).join('<br>')||'<span class="evno">nenhum</span>')}${dd('Pendências',evOpenP(x).map(p=>esc(p.t)).join('<br>')||'<span class="evno">nenhuma</span>')}</dl>
 <div class="acts"><button type="button" class="btn" data-pgo="evolucao" data-pt="${PSEL}">Evolução</button><button type="button" class="btn sec" data-pgo="gerar" data-pt="${PSEL}">SBAR</button><button type="button" class="btn sec" data-pgo="lpp" data-pt="${PSEL}">Lesões</button></div></div>`;
  return `<div id="ev-pts">${sw}${sum}<div class="evleg"><span><i class="g2"></i>VM e DVA</span><span><i class="g1"></i>VM, DVA ou diálise</span><span><i class="g0"></i>sem suporte</span></div><div class="evmw"><div class="evmap">${tiles}</div>${det}</div><small class="gsub">Leitos em ordem de número. A cor de cima vem do suporte que está na evolução de hoje.</small><div class="acts"><button type="button" class="btn evpt add" id="ev-ptadd">+ Paciente</button></div></div>`}
-function renderPlantao(){const [d,t]=evShiftKey().split('|');
+function renderPlantao(){evAutoDxAll();const [d,t]=evShiftKey().split('|');
  view.innerHTML=`<section class="band sec-h" style="--c:var(--noc);--f:var(--nocF)"><div class="wrap"><span class="kicker">Plantão de ${evBR(d)} · ${t}</span><h2>Leitos</h2><p>No mapa, toque no leito para ver o resumo e abrir a Evolução, o SBAR ou as Lesões. Em “Lista”, uma linha por leito. “+ Paciente” cria um leito novo.</p></div></section>
 <section class="band"><div class="wrap gform evo">
 <div class="warn" id="ev-store">${evStoreMsg()}</div>
@@ -2746,7 +2781,7 @@ function uiApply(){document.documentElement.classList.toggle('big',!!UI.big);if(
 document.getElementById('ui-big').addEventListener('click',()=>{UI.big=!UI.big;uiApply()});
 document.getElementById('ui-theme').addEventListener('click',()=>{UI.theme=UI.theme===''?'dark':UI.theme==='dark'?'light':'';uiApply()});
 uiApply();
-evLoad();evGenLoad(E);
+evLoad();try{evAutoDxAll()}catch{}evGenLoad(E);
 // ---------- Visual hospitalar: lista de leitos à esquerda e cabeçalho do leito ----------
 function evPacl(){const pl=document.getElementById('pacl');if(!pl)return;const du=evDays(E.adm,E.dia),di=evDays(E.ih,E.dia);
  const mot=String(E.motivo||'').split('\n').map(l=>l.replace(/^[-•]\s*/,'').replace(/[;.]\s*$/,'').trim()).filter(Boolean)[0]||'';const al=String((E.hmp||{}).ale||'').trim();
@@ -2759,13 +2794,45 @@ document.addEventListener('click',e=>{const a=document.getElementById('beds');if
  const p=e.target.closest('[data-bd]');if(p){location.hash='plantao';return}
  if(e.target.closest('#bd-add')){let n=PTS.find(evEmpty);if(!n){n=evNew();n.uti=E.uti;n.dia=evToday();PTS.push(n)}evSwitch(n);if(cur==='evolucao')render();else location.hash='evolucao';setTimeout(()=>document.getElementById('ev-rot')?.focus(),60);return}
  const b=e.target.closest('[data-bp]');if(!b)return;const x=PTS[+b.dataset.bp];if(!x)return;if(x!==E)evSwitch(x);const to=PAC.includes(cur)?cur:'evolucao';if(location.hash.slice(1)===to)render();else location.hash=to});
+// ---------- Quadros por diagnóstico: cada diagnóstico uma vez ----------
+let lastQuadro=null,DXSEL=null;
+const dxKey=d=>{const m=/\((\d{5})\)/.exec(d);return m?m[1]:norm(String(d).replace(/\s*[†*]+\s*$/,'')).trim()};
+const DXI=(()=>{const M=new Map();for(const s of S){if(s.kind==='bundle')continue;s.rows.forEach((r,ri)=>{if(r.pill)return;const k=dxKey(r.d);if(!M.has(k))M.set(k,{k,d:r.d,it:[]});M.get(k).it.push({s,r,ri})})}
+ const L=[...M.values()];for(const g of L){g.gen=g.it.reduce((a,o)=>((o.r.p||[]).length>(a.r.p||[]).length?o:a),g.it[0]);g.risk='risco' in g.gen.r.m}
+ return L.sort((a,b)=>b.it.length-a.it.length||a.d.localeCompare(b.d,'pt'))})();
+const dxNm=t=>norm(String(t||'')).replace(/[^a-z0-9]+/g,' ').trim();
+function dxDiff(o,g){const r=o.r,G=g.gen.r,m=r.m||{},gm=G.m||{};const out=[];const same=(a,b)=>dxNm(a)===dxNm(b);
+ const F=[['risco','Fatores de risco'],['rel','Relacionado a'],['ev','Evidenciado por'],['texto',''],['nota','']];
+ for(const [k,l] of F)if(m[k]&&!same(m[k],gm[k]))out.push(`<div class="blk">${l?`<span class="lab">${l}</span>`:''}<p>${hl(m[k])}</p></div>`);
+ if(r.blocks)for(const [l,t] of r.blocks)out.push(`<div class="blk"><span class="lab">${esc(l)}</span><p>${hl(t)}</p></div>`);
+ if(m.pocus&&!same(m.pocus,gm.pocus))out.push(`<div class="pocus">${pocusIcon}<div><span class="lab">POCUS · auxílio</span><p style="margin:2px 0 0">${hl(m.pocus)}</p></div></div>`);
+ if(m.mon&&!same(m.mon,gm.mon))out.push(`<div class="aux" style="--a:var(--mon);--af:var(--monF)">${monIcon}<div><span class="lab">Monitorização · auxílio</span><p style="margin:2px 0 0">${hl(m.mon)}</p></div></div>`);
+ const gp=new Set((G.p||[]).map(dxNm));const own=(r.p||[]).filter(x=>!gp.has(dxNm(x)));
+ const rx=(r.ver?`<p class="note ver">${hl(r.ver)}</p>`:'')+(r.pt&&!r.p?`<p>${hl(r.pt)}</p>`:'')+(own.length?`<ol>${own.map(x=>`<li><p>${hl(x)}</p></li>`).join('')}</ol>`:'');
+ if(rx)out.push(`<div class="rx"><span class="lab">Prescrição própria deste quadro</span>${rx}</div>`);
+ if(r.noc&&!same(r.noc,G.noc))out.push(`<div class="noc"><span class="lab">${esc(r.nocl||'Resultado esperado (NOC)')}</span><p>${hl(r.noc)}</p></div>`);
+ const rep=(r.p||[]).length-own.length;
+ return (out.join('')||'<p class="note">Mesmos cuidados gerais, sem nada próprio deste quadro.</p>')+(rep&&own.length?`<p class="note">Mais ${rep} ${rep===1?'item igual':'itens iguais'} aos cuidados gerais.</p>`:'')}
+function renderDx(){const wide=matchMedia('(min-width:1000px)').matches;
+ const L=DXI.map((g,i)=>({g,i})).filter(o=>(!POC||o.g.it.some(x=>x.r.m.pocus))&&(!MON||o.g.it.some(x=>x.r.m.mon)));
+ if(DXSEL!=null&&!L.some(o=>o.i===DXSEL))DXSEL=null;if(wide&&DXSEL==null&&L.length)DXSEL=L[0].i;
+ const tg=g=>g.risk?'<span class="dxt r">risco</span>':'<span class="dxt f">problema</span>';
+ const list=`<div class="dxl" id="dx-list"><p class="count">${L.length} diagnósticos${flt()} nos ${S.filter(x=>x.kind!=='bundle').length} quadros. O número diz em quantos quadros ele aparece.</p>${L.map(({g,i})=>`<button type="button" data-dx="${i}"${i===DXSEL?' aria-current="true"':''}><span class="t">${title(g.d.replace(/\s*[†*]+\s*$/,''))} ${tg(g)}</span><span class="ct">${g.it.length}</span></button>`).join('')}<p class="note">Os bundles de dispositivos estão no <a href="#bundles">quadro 34</a>, e os degraus da HIC no <a href="#hic">quadro 40</a>.</p></div>`;
+ let det='';if(DXSEL!=null){const g=DXI[DXSEL],gs=g.gen.s;
+  det=`<div class="dxd" id="dx-det">${wide?'':'<button type="button" class="btn sec" id="dx-back">← Diagnósticos</button>'}<h3>${title(g.d)} ${tg(g)}</h3><p class="dxin">Aparece em ${g.it.length} ${g.it.length===1?'quadro':'quadros'}: ${g.it.map(o=>`<a href="#${o.s.id}">${o.s.n}. ${esc(o.s.short)}</a>`).join(' · ')}</p>
+  <h4 class="dxh">Cuidados gerais <small>do quadro ${gs.n}. ${esc(gs.title)}</small></h4>${card(g.gen.r,gs)}
+  ${g.it.filter(o=>o!==g.gen).map(o=>`<section class="dxq" style="--c:var(--${o.s.sys});--f:var(--${o.s.sys}F)"><h4 class="dxh"><a href="#${o.s.id}">No quadro ${o.s.n}. ${esc(o.s.title)}</a></h4>${dxDiff(o,g)}</section>`).join('')}</div>`}
+ view.innerHTML=`<section class="band sec-h" style="--c:var(--noc);--f:var(--nocF)"><div class="wrap"><span class="kicker">Quadros · por diagnóstico</span><h2>Diagnósticos de enfermagem</h2><p>Cada diagnóstico aparece uma vez. Ao abrir, vêm os cuidados gerais e, embaixo, só o que muda em cada quadro. Para ver um quadro inteiro, toque no nome dele ou em “Por quadro”.</p></div></section><section class="band"><div class="wrap"><div class="dxw${DXSEL!=null&&!wide?' one':''}">${wide||DXSEL==null?list:''}${det}</div></div></section>`;
+ view.querySelector('.dxw').addEventListener('click',e=>{const b=e.target.closest('[data-dx]');if(b){DXSEL=+b.dataset.dx;renderDx();if(!wide)view.scrollIntoView();else document.getElementById('dx-det')?.scrollIntoView?.({block:'nearest'});return}
+  if(e.target.closest('#dx-back')){const k=DXSEL;DXSEL=null;renderDx();document.querySelector(`[data-dx="${k}"]`)?.scrollIntoView?.({block:'center'})}})}
 function render(){view.classList.remove('evside');
  for(const t of tiles.querySelectorAll('.tile')){const on=!Q&&t.dataset.id===cur;t.setAttribute('aria-current',String(on));if(on){const d=t.closest('details');if(d&&!d.open)d.open=true}}
  const tool=TOOLS.includes(cur)&&Q.trim().length<2;document.body.classList.toggle('tool',tool);
  for(const b of document.querySelectorAll('#tabs .sub .tab'))b.setAttribute('aria-current',String(Q.trim()?b.dataset.v==='quadros':b.dataset.v===(TOOLS.includes(cur)?(pKey(cur)?'protocolos':cur):'quadros')));
  {const PAC=['evolucao','gerar','lpp'];const grp=Q.trim()?'consulta':(cur==='plantao'||PAC.includes(cur))?'plantao':'consulta';for(const b of document.querySelectorAll('#tabs .topt'))b.setAttribute('aria-current',String(b.dataset.v===grp));document.getElementById('subpac').hidden=!(PAC.includes(cur)&&!Q.trim());document.getElementById('subcons').hidden=grp!=='consulta';document.body.classList.toggle('pac',grp==='plantao');document.body.classList.toggle('leito',PAC.includes(cur)&&!Q.trim());evPacl();evSideUpd()}
  document.getElementById('sobre').hidden=!(tool&&cur==='fontes');
- if(!TOOLS.includes(cur))lastQ=cur;
+ if(!TOOLS.includes(cur))lastQ=cur;if(S.some(x=>x.id===cur))lastQuadro=cur;document.body.classList.toggle('dxv',cur==='diagnosticos'&&!Q.trim());{const a=document.getElementById('qm-dx'),b=document.getElementById('qm-q');if(a&&b){a.setAttribute('aria-current',String(cur==='diagnosticos'));b.setAttribute('aria-current',String(S.some(x=>x.id===cur)));b.href='#'+(lastQuadro||ORD[0].id)}}
+ if(cur==='diagnosticos'&&Q.trim().length<2){renderDx();return}
  if(cur==='plantao'&&Q.trim().length<2){renderPlantao();return}
  if(cur==='escalas'&&Q.trim().length<2){renderEsc();return}
  if(cur==='fontes'&&Q.trim().length<2){renderFontes();return}
@@ -2791,10 +2858,10 @@ const mf=document.getElementById('mf');mf.addEventListener('click',()=>{MON=!MON
 tiles.addEventListener('click',e=>{const b=e.target.closest('.tile');if(!b)return;if(Q){q.value='';Q='';clr.hidden=true}
  if(location.hash!=='#'+b.dataset.id)location.hash=b.dataset.id;else{cur=b.dataset.id;render()}
  view.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})});
-function fromHash(){const h=location.hash.slice(1);if(TOOLS.includes(h)||S.some(s=>s.id===h)){cur=h;if(Q){q.value='';Q='';clr.hidden=true}render();if(document.activeElement!==q)view.scrollIntoView()}}
+function fromHash(){const h=location.hash.slice(1);if(TOOLS.includes(h)||h==='diagnosticos'||S.some(s=>s.id===h)){cur=h;if(Q){q.value='';Q='';clr.hidden=true}render();if(document.activeElement!==q)view.scrollIntoView()}}
 addEventListener('hashchange',fromHash);
 view.addEventListener('click',e=>{const a=e.target.closest('a[data-esc]');if(!a)return;const k=a.dataset.esc;G.open[k]=true;setTimeout(()=>{const d=document.querySelector(`details.esc[data-k="${k}"]`);if(d){d.open=true;d.scrollIntoView({block:'start'})}},80)});
-const h0=location.hash.slice(1);if(TOOLS.includes(h0)||S.some(s=>s.id===h0))cur=h0;else cur='plantao';
+const h0=location.hash.slice(1);if(TOOLS.includes(h0)||h0==='diagnosticos'||S.some(s=>s.id===h0))cur=h0;else cur='plantao';
 render();
 // about
 const intro=[['Diagnóstico com foco no problema','Mostra “relacionado a” (fatores relacionados) e “evidenciado por” (características definidoras).'],['Diagnóstico de risco','Mostra os fatores de risco, porque ainda não há sinais para evidenciar.'],['POCUS · auxílio','Achados de ultrassom à beira-leito que ajudam a sustentar o diagnóstico ou o fator de risco. São apoio à avaliação clínica, não critério isolado; quem faz o exame precisa de treinamento e segue as normas do COFEN e o protocolo da instituição. Valores de corte (DBNO, Doppler transcraniano, diafragma, VTI) variam entre estudos e aparelhos.'],['Monitorização · auxílio','O que os monitores e as escalas mostram naquele diagnóstico (BIS, EEG contínuo, PIC e PPC, NIRS, capnografia, PAI e variação de pressão de pulso, débito cardíaco, SvcO2 e lactato, PVC, RASS, CAM-ICU, CPOT ou BPS, TOF) e o que a enfermagem acompanha e comunica. Metas e valores de alerta variam entre protocolos; a prescrição médica e o protocolo da instituição prevalecem.'],['Resultado esperado (NOC)','Resultado da classificação NOC com uma meta mensurável para avaliar se o cuidado funcionou. Os rótulos foram adaptados para o português sem o código numérico; vale conferir na edição brasileira da NOC.'],['Bundles de dispositivos','O quadro 34 reúne, para cada dispositivo, o que fazer na inserção e um checklist diário numerado de manutenção.'],['Prescrição de enfermagem','Numerada, com frequência sugerida e gatilhos para comunicar o médico. Diagnósticos que se repetem (infecção, lesão por pressão, aspiração, tromboembolismo) aparecem completos uma vez e depois resumidos. Nos quadros 14 a 33, um diagnóstico que já existe só aparece de novo com os cuidados próprios daquela situação, e o cartão diz em que quadro estão os cuidados gerais.'],['Legenda dos códigos','† código e título conferidos na lista de mudanças 2024–2026 (fonte em espanhol); a redação em português é tradução e pode diferir da edição brasileira da Artmed. * título da edição 2021–2023 que não aparece na lista de mudanças consultada, presumido mantido; vale conferir no livro.'],['Avisos','Metas e doses seguem as diretrizes citadas abaixo e servem como parâmetro de vigilância; a prescrição médica e o protocolo da instituição prevalecem. Os horários são sugestões para aprazamento e devem ser ajustados à gravidade.']];
