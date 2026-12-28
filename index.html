@@ -42,7 +42,8 @@
   return go(name,blob,true)}};
  window.claude={use:function(n){return Promise.resolve(n==='downloads'?DLAPP:null)}};
  window.__APP=true;
- if('serviceWorker' in navigator&&location.protocol==='https:')window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(function(r){r.update&&r.update()}).catch(function(){})});
+ if('serviceWorker' in navigator&&location.protocol==='https:')window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(function(r){r.update&&r.update();document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&r.update)r.update().catch(function(){})})}).catch(function(){});
+  var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(!had){had=true;return}if(document.getElementById('app-upd'))return;var b=document.createElement('button');b.id='app-upd';b.type='button';b.textContent='Chegou uma versão nova do app. Toque aqui para atualizar.';b.setAttribute('style','position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:9999;padding:14px;border:0;border-radius:10px;background:#0b6e4f;color:#fff;font:600 16px system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.25)');b.onclick=function(){location.reload()};document.body.appendChild(b)})});
  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 })();
 </script>
@@ -401,7 +402,7 @@ body.dxv #tiles,body.dxv #legend{display:none!important}
 @media(min-width:1000px){.dxw{grid-template-columns:340px minmax(0,1fr);align-items:start}.dxl{position:sticky;top:10px;max-height:calc(100vh - 20px);overflow:auto}}
 
 /* Mapa da UTI */
-.evpsw{display:flex;gap:6px;margin:0 0 10px}.evpsw .btn[aria-pressed=true]{background:var(--noc);color:#fff;border-color:var(--noc)}
+.evpsw{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.evpsw .btn[aria-pressed=true]{background:var(--noc);color:#fff;border-color:var(--noc)}
 .evmsum{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.evmsum span{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:3px 9px;font-size:14px}.evmsum b{color:var(--noc)}
 .evleg{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--soft);font-size:13px;margin:0 0 8px}.evleg i{display:inline-block;width:14px;height:5px;margin-right:5px;vertical-align:middle;border-radius:2px}
 .evleg .g2,.evmb.g2{--gc:light-dark(#c62828,#ff7b72)}.evleg .g1,.evmb.g1{--gc:light-dark(#d18b00,#e3b341)}.evleg .g0,.evmb.g0{--gc:light-dark(#2e8b57,#56d364)}.evleg i{background:var(--gc)}
@@ -411,7 +412,7 @@ body.dxv #tiles,body.dxv #legend{display:none!important}
 .evmed .acts{align-items:end}.evmgrid{display:grid;grid-template-columns:repeat(var(--cols),minmax(84px,1fr));gap:8px;overflow-x:auto;padding:4px 0 8px}
 .evslot{font:inherit;color:inherit;min-height:64px;border:2px dashed var(--line);border-radius:6px;background:transparent;cursor:pointer;padding:6px;text-align:center}
 .evslot span{color:var(--soft);font-size:12px}.evslot.on{border:2px solid var(--noc);background:var(--card)}.evslot[aria-pressed=true]{background:var(--nocF);outline:3px solid var(--noc)}
-#ev-mapedit{margin-left:6px;padding:4px 10px;font-size:13px}
+#ev-mapedit[aria-pressed=true]{background:var(--noc);color:#fff;border-color:var(--noc)}
 .evmb{font:inherit;color:inherit;text-align:left;background:var(--card);border:1px solid var(--line);border-top:6px solid var(--gc,#9aa6b0);border-radius:6px;padding:9px 10px;min-height:128px;display:flex;flex-direction:column;gap:4px;cursor:pointer}
 .evmb[aria-pressed=true]{outline:3px solid var(--noc);outline-offset:1px}
 .evmb .n{font-weight:800;font-size:16px}.evmb .n small{color:var(--soft);font-weight:600}.evmb .m{font-size:14px;line-height:1.3}
@@ -2772,10 +2773,10 @@ function evTags(x){const has=t=>{t=String(t||'').trim();return !!t&&!/^(?:n[aã]
  const txt=[x.hma,x.obs,...Object.values(x.o||{}),...dv].join('\n');const trs=dv.some(n=>/di[aá]lise|shilley|permcath|mahurkar/i.test(n))||/hemodi[aá]lise|\bcrrt\b|\bcvvhd/i.test(txt);
  const atb=(x.atb||[]).filter(a=>String(a.n||'').trim());let iso='';try{const i=evToSb(x).isol||'';if(/^Sim/.test(i))iso=i.replace(/^Sim:?\s*/,'')||'Isolamento'}catch{}
  const al=evAlerts(x).length;const g=vm&&dva?2:(vm||dva||trs)?1:0;return {vm,vmo,dva,sed,trs,atb,iso,al,g}}
-function evPlantHTML(){const mode=UI.pmode==='lista'?'lista':'mapa';const sw=`<div class="evpsw" role="group" aria-label="Ver os leitos"><button type="button" class="btn sec" data-pmode="mapa" aria-pressed="${mode==='mapa'}">Mapa</button><button type="button" class="btn sec" data-pmode="lista" aria-pressed="${mode==='lista'}">Lista</button></div>`;
+function evPlantHTML(){const mode=UI.pmode==='lista'?'lista':'mapa';const sw=`<div class="evpsw" role="group" aria-label="Ver os leitos"><button type="button" class="btn sec" data-pmode="mapa" aria-pressed="${mode==='mapa'}">Mapa</button><button type="button" class="btn sec" data-pmode="lista" aria-pressed="${mode==='lista'}">Lista</button>${mode==='mapa'?`<button type="button" class="btn sec" id="ev-mapedit" aria-pressed="${EVMEDIT}">Arrumar como a UTI</button>`:''}</div>`;
  if(mode==='lista')return evTableHTML().replace('<div id="ev-pts">','<div id="ev-pts">'+sw);
  const L=PTS.map((x,i)=>({x,i})).filter(o=>!evEmpty(o.x)).sort((a,b)=>evBedN(a.x)-evBedN(b.x)||a.i-b.i);
- if(!L.length)return `<div id="ev-pts">${sw}<p class="gst">Nenhum leito ainda. Toque em “+ Paciente” para começar.</p><div class="acts"><button type="button" class="btn evpt add" id="ev-ptadd">+ Paciente</button></div></div>`;
+ if(!L.length)return `<div id="ev-pts">${sw}<p class="gst">${EVMEDIT?'Para arrumar o mapa como a sua UTI, primeiro é preciso ter leitos neste aparelho. ':''}Nenhum leito ainda neste aparelho. Toque em “+ Paciente” ou abra a cópia do plantão em “Começo e fim do plantão”, mais abaixo. Depois, “Arrumar como a UTI” põe cada leito no lugar dele.</p><div class="acts"><button type="button" class="btn evpt add" id="ev-ptadd">+ Paciente</button></div></div>`;
  if(!L.some(o=>o.i===PSEL))PSEL=L.some(o=>o.x===E)?PTS.indexOf(E):L[0].i;
  const sk=evShiftKey();const T=L.map(o=>({...o,t:evTags(o.x)}));
  const cnt=f=>T.filter(o=>f(o.t)).length;
@@ -2792,7 +2793,7 @@ function evPlantHTML(){const mode=UI.pmode==='lista'?'lista':'mapa';const sw=`<d
 ${dd('VM',t.vm?esc(vmD):nn)}${dd('DVA',t.dva?`<span class="evrd">${esc(x.med.dva)}</span>`:nn)}${dd('Sedação',t.sed?esc(x.med.sed):nn)}${dd('ATB',t.atb.length?t.atb.map(a=>{const n=a.d?evDays(a.d,dia):null;return esc(a.n.trim())+(n>0?` D${n}${a.t?'/'+esc(a.t):''}`:'')}).join('<br>'):nn)}${dd('Isolamento',t.iso?esc(t.iso):nn)}${dd('BH 24 h',(x.ctrl||{}).bh?esc(x.ctrl.bh):'<span class="evno">sem</span>')}
 ${dd('Dispositivos',(x.disp||[]).filter(d=>d.n.trim()).map(d=>{const n=d.d?evDays(d.d,dia):null;return esc(d.n.trim())+(n>0?` D${n}`:'')}).join('<br>')||nn)}${dd('Alertas',evAlerts(x).map(a=>`<span class="evam">${esc(a)}</span>`).join('<br>')||'<span class="evno">nenhum</span>')}${dd('Pendências',evOpenP(x).map(p=>esc(p.t)).join('<br>')||'<span class="evno">nenhuma</span>')}</dl>
 <div class="acts"><button type="button" class="btn" data-pgo="evolucao" data-pt="${PSEL}">Evolução</button><button type="button" class="btn sec" data-pgo="gerar" data-pt="${PSEL}">SBAR</button><button type="button" class="btn sec" data-pgo="lpp" data-pt="${PSEL}">Lesões</button></div></div>`;
- return `<div id="ev-pts">${sw}${sum}<div class="evleg"><span><i class="g2"></i>VM e DVA</span><span><i class="g1"></i>VM, DVA ou diálise</span><span><i class="g0"></i>sem suporte</span></div>${EVMEDIT?evMapEdHTML(T):`<div class="evmw"><div class="evmap${EVMAP?' fix':''}"${EVMAP?` style="--cols:${EVMAP.cols}"`:''}>${tiles}</div>${det}</div><small class="gsub">${EVMAP?'Leitos na posição que você arrumou.':'Leitos em ordem de número.'} A cor de cima vem do suporte que está na evolução de hoje. <button type="button" class="btn sec" id="ev-mapedit">Arrumar o mapa como a UTI</button></small>`}<div class="acts"><button type="button" class="btn evpt add" id="ev-ptadd">+ Paciente</button></div></div>`}
+ return `<div id="ev-pts">${sw}${sum}<div class="evleg"><span><i class="g2"></i>VM e DVA</span><span><i class="g1"></i>VM, DVA ou diálise</span><span><i class="g0"></i>sem suporte</span></div>${EVMEDIT?evMapEdHTML(T):`<div class="evmw"><div class="evmap${EVMAP?' fix':''}"${EVMAP?` style="--cols:${EVMAP.cols}"`:''}>${tiles}</div>${det}</div><small class="gsub">${EVMAP?'Leitos na posição que você arrumou.':'Leitos em ordem de número.'} A cor de cima vem do suporte que está na evolução de hoje. Para pôr os leitos na posição real da unidade, toque em “Arrumar como a UTI”.</small>`}<div class="acts"><button type="button" class="btn evpt add" id="ev-ptadd">+ Paciente</button></div></div>`}
 function evMapEdHTML(T){evMapStart(T);const M=EVMAP,{used}=evMapSlots(T,M);const mx=used.size?Math.max(...used.keys()):0;const rows=Math.floor(mx/M.cols)+2;
  const cells=[];for(let s=0;s<rows*M.cols;s++){const o=used.get(s);cells.push(`<button type="button" class="evslot${o?' on':''}" data-slot="${s}"${o&&evMapKey(o.x)===EVMSEL?' aria-pressed="true"':''} aria-label="${o?esc(evLab(o.x,o.i)):'Lugar vazio'}">${o?`<b>${esc(evLab(o.x,o.i))}</b>`:'<span>vazio</span>'}</button>`)}
  return `<div class="evmed"><p class="gsub">Toque num leito e depois no lugar onde ele fica na sua UTI. Se o lugar já tiver leito, os dois trocam. Os lugares vazios ficam como corredor, posto ou leito sem paciente. O arranjo fica guardado neste aparelho e vai junto na cópia do plantão.</p>
@@ -2807,9 +2808,10 @@ ${evPlantHTML()}
 ${evFechHTML()}
 <div class="acts"><button id="ev-ex" class="btn sec" type="button">Ver um exemplo (caso fictício)</button></div>
 ${evBackupHTML()}
+<small class="gsub">Versão do app: 28/12/2026 11:54</small>
 </div></section>`;
- document.getElementById('ev-pts').addEventListener('click',e=>{const md=e.target.closest('[data-pmode]');if(md){UI.pmode=md.dataset.pmode;try{EVST&&EVST.setItem(UIK,JSON.stringify(UI))}catch{}renderPlantao();return}
-  if(e.target.closest('#ev-mapedit')){EVMEDIT=true;EVMSEL=null;renderPlantao();return}
+ document.getElementById('ev-pts').addEventListener('click',e=>{const md=e.target.closest('[data-pmode]');if(md){UI.pmode=md.dataset.pmode;EVMEDIT=false;EVMSEL=null;try{EVST&&EVST.setItem(UIK,JSON.stringify(UI))}catch{}renderPlantao();return}
+  if(e.target.closest('#ev-mapedit')){if(EVMEDIT){EVMEDIT=false;EVMSEL=null;renderPlantao();return}EVMEDIT=true;EVMSEL=null;renderPlantao();return}
   if(e.target.closest('#ev-mapdone')){EVMEDIT=false;EVMSEL=null;renderPlantao();return}
   if(e.target.closest('#ev-mapreset')){evMapSave(null);EVMEDIT=false;EVMSEL=null;renderPlantao();return}
   const sl=e.target.closest('.evslot[data-slot]');if(sl&&EVMAP){const s=+sl.dataset.slot;const T=PTS.map((x,i)=>({x,i})).filter(o=>!evEmpty(o.x));const {S,used}=evMapSlots(T,EVMAP);const o=used.get(s);
