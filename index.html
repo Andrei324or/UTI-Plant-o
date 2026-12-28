@@ -371,6 +371,7 @@ html.skA .btn{border-radius:6px}
 html.skA .sec-h{border-top-width:3px}
 .beds{display:none}
 details.step[hidden],label.fld[hidden]{display:none!important}
+.gform.evo.evplant{display:block!important}
 /* Quadros por diagnóstico */
 .qmode{display:flex;gap:6px;margin:10px 0 6px}.qmode .tab{text-decoration:none;display:inline-flex;align-items:center}.qmode .tab[aria-current=true]{background:var(--noc);color:#fff;border-color:var(--noc)}
 body.dxv #tiles,body.dxv #legend{display:none!important}
@@ -2759,7 +2760,7 @@ ${dd('Dispositivos',(x.disp||[]).filter(d=>d.n.trim()).map(d=>{const n=d.d?evDay
  return `<div id="ev-pts">${sw}${sum}<div class="evleg"><span><i class="g2"></i>VM e DVA</span><span><i class="g1"></i>VM, DVA ou diálise</span><span><i class="g0"></i>sem suporte</span></div><div class="evmw"><div class="evmap">${tiles}</div>${det}</div><small class="gsub">Leitos em ordem de número. A cor de cima vem do suporte que está na evolução de hoje.</small><div class="acts"><button type="button" class="btn evpt add" id="ev-ptadd">+ Paciente</button></div></div>`}
 function renderPlantao(){evAutoDxAll();const [d,t]=evShiftKey().split('|');
  view.innerHTML=`<section class="band sec-h" style="--c:var(--noc);--f:var(--nocF)"><div class="wrap"><span class="kicker">Plantão de ${evBR(d)} · ${t}</span><h2>Leitos</h2><p>No mapa, toque no leito para ver o resumo e abrir a Evolução, o SBAR ou as Lesões. Em “Lista”, uma linha por leito. “+ Paciente” cria um leito novo.</p></div></section>
-<section class="band"><div class="wrap gform evo">
+<section class="band"><div class="wrap gform evo evplant">
 <div class="warn" id="ev-store">${evStoreMsg()}</div>
 ${evPlantHTML()}
 <p id="ev-msg" class="gst" role="status">${esc(E.msg&&cur==='plantao'?E.msg:'')}</p>
