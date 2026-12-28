@@ -1027,9 +1027,9 @@ function evToSb(p){let x;try{x=p||E}catch{return {}}if(!x)return {};const A={};c
  const va=pick(/\btot\b|\btqt\b|traqueo/i),vm=x.vm||{};if(va.length||has(vm.modo))A.ventDv='VM'+(va.length?' via '+[...new Set(va.map(v=>v.split(/\s/)[0].toUpperCase()))].join('/'):'');
  if(has(vm.modo))A.vmodo=st(vm.modo);if(st(vm.fio2))A.fio2=st(vm.fio2);if(st(vm.peep))A.peep=st(vm.peep);
  if(st(x.dieta)){A.dieta=st(x.dieta);A.jejum=/jejum|zero|suspens|pausad/i.test(x.dieta)?'Sim':'Não'}
- const o=x.o||{};if(st(o.ap))A.efp=st(o.ap);if(st(o.acv))A.efc=st(o.acv);if(st(o.abd))A.efa=st(o.abd);if(st(o.mmss))A.mmss=st(o.mmss);if(st(o.mmii))A.mmii=st(o.mmii);if(has(o.les))A.lpp=st(o.les);
+ const o=x.o||{};if(st(o.ap))A.efp=st(o.ap);if(st(o.acv))A.efc=st(o.acv);if(st(o.abd))A.efa=st(o.abd);if(st(o.mmss))A.mmss=st(o.mmss);if(st(o.mmii))A.mmii=st(o.mmii);if(has(o.les)){const lp=st(o.les).replace(/[,;]?\s*(?:evaruci|braden)\s*(?:de\s*)?[:=]?\s*\d+(?:[.,]\d)?/ig,'').replace(/[,;\s]+$/,'').trim();if(lp)A.lpp=lp}
  const nr=st(o.neuro);const r=/rass\s*[:=]?\s*([+\-−]?\d)/i.exec(nr);const g=/(?:glasgow|gcs|ecg)\s*(?:de\s*)?[:=]?\s*(\d{1,2})/i.exec(nr);if(r||g)A.rass=[r&&'RASS '+r[1].replace('−','-'),g&&'ECG '+g[1]].filter(Boolean).join(' / ');
- const pu=/pupilas?[^;.,]*/i.exec(nr);if(pu)A.pupilas=pu[0].trim();
+ const pu=/pupilas?[^;.,]*(?:,\s*(?:foto|iso|aniso|mi[oó]|midr)[^;.,]*)?/i.exec(nr);if(pu){let t=pu[0].replace(/^pupilas?\s*/i,'').trim();t=t.replace(/isoc[oó]ricas?\s*(?:,|e)?\s*fotorreagentes?/i,'isofotorreagentes');A.pupilas=t||pu[0].trim()}
  const c=x.ctrl||{};const cl=EVCT.filter(([k])=>k!=='bc'&&st(c[k])).map(([k,l])=>`${l} ${['diu','bh'].includes(k)?mL(st(c[k])):st(c[k])}`);if(cl.length)A.c24=cl.join('; ');
  if(st(c.bh))A.bh=mL(st(c.bh));if(st(c.diu))A.diur=mL(st(c.diu));
  if(st(x.lab))A.labs=st(x.lab).split(/\n+/).map(l=>l.trim()).filter(Boolean).join('\n');
@@ -1050,7 +1050,7 @@ function evToSb(p){let x;try{x=p||E}catch{return {}}if(!x)return {};const A={};c
   if(ox&&!vmOn)A.o2=clip(ox[0]);else if(aa&&!vmOn)A.o2='Ar ambiente';
   if(!A.ventDv&&(A.o2||/eupn|taquipn|dispn|esfor[cç]o|respira[cç][aã]o espont/i.test(ap)))A.ventDv=/\bVNI\b|BiPAP|\bCPAP\b/i.test(A.o2||'')?'VNI':'Espontânea'}
  {const sc=/secre[cç][aã]o[^;.\n]*/i.exec(st(o.ap)+'\n'+big);if(sc&&!/\bsem secre/i.test(sc[0]))A.sec=clip(sc[0]);else if(/\bsem secre[cç][aã]o/i.test(st(o.ap)))A.sec='Sem secreção'}
- {const t=st(o.abd)+'\n'+big;const ev=/(?:[uú]ltima evacua[cç][aã]o|evacua[cç][aã]o|evacuou|evacuando|sem evacuar|n[aã]o evacua)[^;.\n]*/i.exec(t);if(ev)A.evac=clip(ev[0])}
+ {const t=st(o.abd)+'\n'+big;const ev=/(?:[uú]ltima evacua[cç][aã]o|evacua[cç][aã]o|evacuou|evacuando|sem evacuar|n[aã]o evacua)[^;.\n]*/i.exec(t);if(ev){const dt=/\b(\d{1,2}\/\d{1,2}(?:\/\d{2,4})?)\b/.exec(ev[0]);A.evac=dt&&/[uú]ltima|evacuou/i.test(ev[0])?dt[1]:clip(ev[0])}}
  {const db=[];for(const d of dv)if(/dreno|\bdve\b/i.test(d.n)){const mm=/(?:d[eé]bito|debitou|drenou|drenagem)[^;)\n]*/i.exec(d.n);if(mm)db.push(clip(mm[0]))}
   if(!db.length){const re=/(?:d[eé]bito|debitou|drenou)\s+(?:d[oae]s?\s+)?(?:dreno|dve)?[^;.\n]*/ig;let mm;while((mm=re.exec(big)))db.push(clip(mm[0]))}
   if(db.length)A.deb=[...new Set(db)].join('; ');
@@ -1066,12 +1066,16 @@ function sbSrc(k,A){if(k in G.sbEd)return 'e';const c=!!(G.sbCl&&G.sbCl[k]);cons
  if(k==='vent')return c?'c':A.ventDv?'a':V.ventDv?'v':'';
  return A[k]?'a':c?'c':V[k]?'v':''}
 const SRCT={a:'dos seus dados',c:'Claude',ac:'dados e Claude',v:'da Evolução'};
-function sbRows(){const cl=(G.sbCl&&G.sbCl.disp)||{};const R=[];
- for(const t of SBD){const L=G.dv.filter(x=>x.t===t);const c=L.length?null:cl[t];
+const SBDRE={TOT:/\btot\b|tubo orotraq/i,TQT:/\btqt\b|traqueost/i,PAI:/\bpai\b|press[aã]o arterial invasiva|cateter arterial/i,CVD:/\bsvd\b|\bcvd\b|sonda vesical/i,SNE:/\bsne\b|\bsng\b|nasoenteral|nasog[aá]strica|oroenteral/i,CVP:/\bcvp\b|\bavp\b|perif[eé]ric/i,CVC:/\bcvc\b|\bpicc\b|cateter venoso central/i};
+function sbEvDv(){let x;try{x=E}catch{return {}}const O={},out=[];for(const d of (x&&x.disp)||[]){const n=String(d.n||'').trim();if(!n)continue;if(/di[aá]lise|shilley|permcath|mahurkar/i.test(n)){out.push(d);continue}
+ const t=Object.keys(SBDRE).find(k=>SBDRE[k].test(n));if(!t){out.push(d);continue}const loc=n.replace(SBDRE[t],'').replace(/^[\s,;:-]+|[\s,;:-]+$/g,'');(O[t]=O[t]||[]).push({loc,di:d.d||'',dr:''})}
+ if(out.length)O.OUTRO=[{qual:out.map(d=>String(d.n).trim()).join(', '),loc:'',di:out[0].d||'',dr:''}];return O}
+function sbRows(){const cl=(G.sbCl&&G.sbCl.disp)||{};const R=[];const EV=sbEvDv();
+ for(const t of SBD){const L0=G.dv.filter(x=>x.t===t);const L=L0.length||cl[t]?L0:(EV[t]||[]);const c=L.length?null:cl[t];
   R.push({k:t,lab:t,loc:L.length?L.map(x=>x.loc).filter(Boolean).join(' / '):(c&&c.loc)||'',di:L.length?L.map(x=>fdt(x.di)).filter(Boolean).join(' / '):(c&&c.di)||'',dr:L.length?L.map(x=>fdt(x.dr)).filter(Boolean).join(' / '):(c&&c.dr)||'',on:!!(L.length||c)})}
  const ex=G.dv.filter(x=>!SBD.includes(x.t));
  ex.forEach((x,i)=>R.push({k:'x'+i,lab:x.t,loc:x.loc||'',di:fdt(x.di),dr:fdt(x.dr),on:true}));
- if(!ex.length){const c=cl.OUTRO;R.push({k:'OUTRO',lab:'Outro',loc:c?[c.qual,c.loc].filter(Boolean).join(' '):'',di:(c&&c.di)||'',dr:(c&&c.dr)||'',on:!!c})}
+ if(!ex.length){const c=cl.OUTRO||(EV.OUTRO&&{qual:EV.OUTRO[0].qual,loc:'',di:fdt(EV.OUTRO[0].di),dr:''});R.push({k:'OUTRO',lab:'Outro',loc:c?[c.qual,c.loc].filter(Boolean).join(' '):'',di:(c&&c.di)||'',dr:(c&&c.dr)||'',on:!!c})}
  for(const r of R){r.ed={};for(const f of ['loc','di','dr']){const ek=`dv:${r.k}:${f}`;if(ek in G.sbEd){r[f]=G.sbEd[ek];r.ed[f]=1}}if(r.loc||r.di||r.dr)r.on=true}
  return R}
 function sbarText(){const A=sbAuto();const L=['INSTRUMENTO DE COMUNICAÇÃO: PASSAGEM DE PLANTÃO – UTI Adulto','Revisar antes de usar. Paciente, Id, Leito, Atend e Enf/Tec. resp. ficam para preencher na folha.',`Peso: ${sbVal('peso',A)||'—'} · Data: ${sbDate()} · Plantão ${G.turno}`,''];
