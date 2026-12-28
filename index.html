@@ -419,9 +419,9 @@ body.dxv #tiles,body.dxv #legend{display:none!important}
 .evmb .ft{margin-top:auto;font-size:12.5px;color:var(--soft)}.evmb .ft i{font-style:normal}.evmb .ft i.ok{color:light-dark(#11823b,#56d364);font-weight:700}.evmb .ft i.al{color:light-dark(#9a5b00,#e3b341);font-weight:700}
 .evk{display:inline-block;font-size:12px;font-weight:700;border-radius:4px;padding:1px 6px;margin:0 3px 3px 0;border:1px solid var(--line)}
 .evk.vm{color:light-dark(#1f5f99,#8cbcf0)}.evk.dva{color:light-dark(#b42318,#ff7b72)}.evk.trs{color:light-dark(#6b3fa0,#c9a7ff)}.evk.atb{color:light-dark(#7a5300,#e3b341)}.evk.iso{color:light-dark(#0f6b3f,#56d364)}.evk.sed{color:var(--soft)}
-.evmdet{background:var(--card);border:1px solid var(--line);border-top:3px solid var(--noc);border-radius:6px;padding:10px 14px;position:sticky;bottom:0;z-index:3;box-shadow:0 -6px 18px rgba(0,0,0,.12)}
+.evmdet{background:var(--card);border:1px solid var(--line);border-top:3px solid var(--noc);border-radius:6px;padding:10px 14px}
 .evmdet h3{margin:0 0 2px;font-size:17px}.evmdet p{margin:0 0 6px}.evmdet dl{margin:6px 0;display:grid;grid-template-columns:96px minmax(0,1fr);gap:4px 10px}.evmdet dt{color:var(--soft);font-weight:600}.evmdet dd{margin:0}
-@media(min-width:1000px){.evmw{grid-template-columns:minmax(0,1fr) 300px;align-items:start}.evmdet{top:12px;bottom:auto;box-shadow:none}
+@media(min-width:1000px){.evmw{grid-template-columns:minmax(0,1fr) 300px;align-items:start}.evmdet{position:sticky;top:12px}
  html.skA body.pac .evmb{min-height:112px;padding:7px 9px}html.skA body.pac .evmb .n{font-size:14.5px}html.skA body.pac .evmb .m{font-size:13px}html.skA body.pac .evmsum span{font-size:13px}html.skA body.pac .evmdet{font-size:13.5px}}
 
 #pacl b{font-size:16px}#pacl span{color:var(--soft);font-weight:600;font-size:14px;margin-left:12px}#pacl .pmot{color:var(--ink);font-weight:400}#pacl .pale{color:var(--hemo);font-weight:700}
@@ -2808,7 +2808,7 @@ ${evPlantHTML()}
 ${evFechHTML()}
 <div class="acts"><button id="ev-ex" class="btn sec" type="button">Ver um exemplo (caso fictício)</button></div>
 ${evBackupHTML()}
-<small class="gsub">Versão do app: 28/12/2026 11:54</small>
+<small class="gsub">Versão do app: 28/12/2026 11:57</small>
 </div></section>`;
  document.getElementById('ev-pts').addEventListener('click',e=>{const md=e.target.closest('[data-pmode]');if(md){UI.pmode=md.dataset.pmode;EVMEDIT=false;EVMSEL=null;try{EVST&&EVST.setItem(UIK,JSON.stringify(UI))}catch{}renderPlantao();return}
   if(e.target.closest('#ev-mapedit')){if(EVMEDIT){EVMEDIT=false;EVMSEL=null;renderPlantao();return}EVMEDIT=true;EVMSEL=null;renderPlantao();return}
