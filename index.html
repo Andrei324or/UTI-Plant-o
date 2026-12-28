@@ -371,6 +371,24 @@ html.skA .btn{border-radius:6px}
 html.skA .sec-h{border-top-width:3px}
 .beds{display:none}
 details.step[hidden],label.fld[hidden]{display:none!important}
+/* Mapa da UTI */
+.evpsw{display:flex;gap:6px;margin:0 0 10px}.evpsw .btn[aria-pressed=true]{background:var(--noc);color:#fff;border-color:var(--noc)}
+.evmsum{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.evmsum span{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:3px 9px;font-size:14px}.evmsum b{color:var(--noc)}
+.evleg{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--soft);font-size:13px;margin:0 0 8px}.evleg i{display:inline-block;width:14px;height:5px;margin-right:5px;vertical-align:middle;border-radius:2px}
+.evleg .g2,.evmb.g2{--gc:light-dark(#c62828,#ff7b72)}.evleg .g1,.evmb.g1{--gc:light-dark(#d18b00,#e3b341)}.evleg .g0,.evmb.g0{--gc:light-dark(#2e8b57,#56d364)}.evleg i{background:var(--gc)}
+.evmw{display:grid;gap:12px}
+.evmap{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.evmb{font:inherit;color:inherit;text-align:left;background:var(--card);border:1px solid var(--line);border-top:6px solid var(--gc,#9aa6b0);border-radius:6px;padding:9px 10px;min-height:128px;display:flex;flex-direction:column;gap:4px;cursor:pointer}
+.evmb[aria-pressed=true]{outline:3px solid var(--noc);outline-offset:1px}
+.evmb .n{font-weight:800;font-size:16px}.evmb .n small{color:var(--soft);font-weight:600}.evmb .m{font-size:14px;line-height:1.3}
+.evmb .ft{margin-top:auto;font-size:12.5px;color:var(--soft)}.evmb .ft i{font-style:normal}.evmb .ft i.ok{color:light-dark(#11823b,#56d364);font-weight:700}.evmb .ft i.al{color:light-dark(#9a5b00,#e3b341);font-weight:700}
+.evk{display:inline-block;font-size:12px;font-weight:700;border-radius:4px;padding:1px 6px;margin:0 3px 3px 0;border:1px solid var(--line)}
+.evk.vm{color:light-dark(#1f5f99,#8cbcf0)}.evk.dva{color:light-dark(#b42318,#ff7b72)}.evk.trs{color:light-dark(#6b3fa0,#c9a7ff)}.evk.atb{color:light-dark(#7a5300,#e3b341)}.evk.iso{color:light-dark(#0f6b3f,#56d364)}.evk.sed{color:var(--soft)}
+.evmdet{background:var(--card);border:1px solid var(--line);border-top:3px solid var(--noc);border-radius:6px;padding:10px 14px;position:sticky;bottom:0;z-index:3;box-shadow:0 -6px 18px rgba(0,0,0,.12)}
+.evmdet h3{margin:0 0 2px;font-size:17px}.evmdet p{margin:0 0 6px}.evmdet dl{margin:6px 0;display:grid;grid-template-columns:96px minmax(0,1fr);gap:4px 10px}.evmdet dt{color:var(--soft);font-weight:600}.evmdet dd{margin:0}
+@media(min-width:1000px){.evmw{grid-template-columns:minmax(0,1fr) 300px;align-items:start}.evmdet{top:12px;bottom:auto;box-shadow:none}
+ html.skA body.pac .evmb{min-height:112px;padding:7px 9px}html.skA body.pac .evmb .n{font-size:14.5px}html.skA body.pac .evmb .m{font-size:13px}html.skA body.pac .evmsum span{font-size:13px}html.skA body.pac .evmdet{font-size:13.5px}}
+
 #pacl b{font-size:16px}#pacl span{color:var(--soft);font-weight:600;font-size:14px;margin-left:12px}#pacl .pmot{color:var(--ink);font-weight:400}#pacl .pale{color:var(--hemo);font-weight:700}
 @media(min-width:1000px){
  html.skA body{font-size:14.5px;line-height:1.45}
@@ -960,7 +978,7 @@ function evAutoDx(){if(!E)return false;const cur=String(E.dx||'').trim();
  E.dx=t;E.dxAuto=t;E.dxMode='auto';const el=document.getElementById('ev-dx');if(el&&document.activeElement!==el)el.value=t;return true}
 function evDxHint(){const h=document.getElementById('ev-dxh');if(!h)return;const au=E.dxMode==='auto'&&String(E.dx||'').trim()&&String(E.dx).trim()===String(E.dxAuto||'').trim();
  const html=au?'Preenchidos sozinhos com os dados deste leito (diagnóstico, exame, dispositivos, exames e controles), os 5 mais importantes. Mudam quando os dados mudam. Se você escrever aqui, ficam como você deixou.':String(E.dx||'').trim()?'Você editou os diagnósticos, então eles não mudam sozinhos. <button type="button" class="btn sec" id="ev-dxauto">Voltar ao automático</button>':'Aparecem sozinhos quando houver dados do paciente (diagnóstico, exame, dispositivos, exames ou controles).';if(h.innerHTML!==html)h.innerHTML=html}
-function evToSb(){let x;try{x=E}catch{return {}}if(!x)return {};const A={};const st=t=>String(t??'').trim();const has=t=>{t=st(t);return !!t&&!/^(?:n[aã]o|nega|sem|nenhum[a]?|-|—)\.?$/i.test(t)};
+function evToSb(p){let x;try{x=p||E}catch{return {}}if(!x)return {};const A={};const st=t=>String(t??'').trim();const has=t=>{t=st(t);return !!t&&!/^(?:n[aã]o|nega|sem|nenhum[a]?|-|—)\.?$/i.test(t)};
  const dia=x.dia||evToday();const mL=v=>/^[+\-−]?\d[\d.,]*$/.test(v)?v+' mL':v;
  const mot=st(x.motivo).split('\n').map(l=>l.replace(/^[-•]\s*/,'').replace(/[;.]\s*$/,'').trim()).filter(Boolean).join('; ');if(mot)A.motivo=mot;
  const du=evDays(x.adm,dia),di=evDays(x.ih,dia);if(du!=null)A.duti=String(du);if(di!=null)A.dih=String(di);
@@ -2672,17 +2690,48 @@ function evTableHTML(){const sk=evShiftKey();const no='<span class="evno">não</
   const cp=x.copiedAt===x.dia,sb=x.sbShift===sk,sbo=!sb&&!!x.gen;const ck=(ok,t)=>`<span class="evck ${ok?'y':'n'}" title="${t}">${ok?'✓':'!'}</span>`;
   return `<tr class="evtr" data-pt="${i}"${x===E?' aria-current="true"':''}><td><button type="button" class="evtb" data-pt="${i}"><b>${esc(evLab(x,i))}</b></button>${mot?`<small>${esc(mot)}</small>`:''}</td><td>${du!=null?'D'+du:'<span class="evno">?</span>'}</td><td>${vmT}</td><td>${dva}</td><td>${bh}</td><td>${dv}</td><td>${atb}</td><td>${alT}</td><td>${peT}</td><td>${ck(cp,cp?'Evolução copiada':'Evolução a fazer')}</td><td>${ck(sb,sb?'SBAR do plantão atualizado':sbo?'SBAR do plantão anterior':'SBAR a fazer')}${sbo?'<small>anterior</small>':''}</td></tr>`}).join('');
  return `<div id="ev-pts">${rows?`<div class="evtw"><table class="evtab"><thead><tr><th>Leito</th><th>D UTI</th><th>VM</th><th>DVA</th><th>BH 24 h</th><th>Dispositivos</th><th>ATB</th><th>Alertas</th><th>Pendências</th><th>Evol.</th><th>SBAR</th></tr></thead><tbody>${rows}</tbody></table></div><small class="gsub">Arraste a tabela para o lado; o leito fica parado à esquerda. Toque na linha para abrir o leito. BH em vermelho: +1.500 mL ou mais.</small>`:'<p class="gst">Nenhum leito ainda. Toque em “+ Paciente” para começar.</p>'}<div class="acts"><button type="button" class="btn evpt add" id="ev-ptadd">+ Paciente</button></div></div>`}
+// ---------- Plantão: Mapa da UTI ----------
+let PSEL=-1;
+const evBedN=x=>{const m=/\d+/.exec(String(x.rot||''));return m?+m[0]:1e6};
+function evTags(x){const has=t=>{t=String(t||'').trim();return !!t&&!/^(?:n[aã]o|sem|nega|nenhum[a]?|-)\b/i.test(t)};const dv=(x.disp||[]).map(d=>String(d.n||''));const vmo=String((x.vm||{}).modo||'').trim();
+ const vm=!!vmo||dv.some(n=>/\btot\b|\btqt\b|traqueo/i.test(n));const dva=has((x.med||{}).dva);const sed=has((x.med||{}).sed);
+ const txt=[x.hma,x.obs,...Object.values(x.o||{}),...dv].join('\n');const trs=dv.some(n=>/di[aá]lise|shilley|permcath|mahurkar/i.test(n))||/hemodi[aá]lise|\bcrrt\b|\bcvvhd/i.test(txt);
+ const atb=(x.atb||[]).filter(a=>String(a.n||'').trim());let iso='';try{const i=evToSb(x).isol||'';if(/^Sim/.test(i))iso=i.replace(/^Sim:?\s*/,'')||'Isolamento'}catch{}
+ const al=evAlerts(x).length;const g=vm&&dva?2:(vm||dva||trs)?1:0;return {vm,vmo,dva,sed,trs,atb,iso,al,g}}
+function evPlantHTML(){const mode=UI.pmode==='lista'?'lista':'mapa';const sw=`<div class="evpsw" role="group" aria-label="Ver os leitos"><button type="button" class="btn sec" data-pmode="mapa" aria-pressed="${mode==='mapa'}">Mapa</button><button type="button" class="btn sec" data-pmode="lista" aria-pressed="${mode==='lista'}">Lista</button></div>`;
+ if(mode==='lista')return evTableHTML().replace('<div id="ev-pts">','<div id="ev-pts">'+sw);
+ const L=PTS.map((x,i)=>({x,i})).filter(o=>!evEmpty(o.x)).sort((a,b)=>evBedN(a.x)-evBedN(b.x)||a.i-b.i);
+ if(!L.length)return `<div id="ev-pts">${sw}<p class="gst">Nenhum leito ainda. Toque em “+ Paciente” para começar.</p><div class="acts"><button type="button" class="btn evpt add" id="ev-ptadd">+ Paciente</button></div></div>`;
+ if(!L.some(o=>o.i===PSEL))PSEL=L.some(o=>o.x===E)?PTS.indexOf(E):L[0].i;
+ const sk=evShiftKey();const T=L.map(o=>({...o,t:evTags(o.x)}));
+ const cnt=f=>T.filter(o=>f(o.t)).length;
+ const sum=`<div class="evmsum"><span><b>${T.length}</b> leitos</span><span><b>${cnt(t=>t.vm)}</b> em VM</span><span><b>${cnt(t=>t.dva)}</b> com DVA</span><span><b>${cnt(t=>t.trs)}</b> em diálise</span><span><b>${cnt(t=>t.iso)}</b> em isolamento</span><span><b>${T.filter(o=>o.x.copiedAt===o.x.dia).length}/${T.length}</b> evoluções</span><span><b>${T.filter(o=>o.x.sbShift===sk).length}/${T.length}</b> SBAR</span></div>`;
+ const kk=t=>[t.vm?'<span class="evk vm">VM</span>':'',t.dva?'<span class="evk dva">DVA</span>':'',t.trs?'<span class="evk trs">Diálise</span>':'',t.atb.length?'<span class="evk atb">ATB</span>':'',t.iso?'<span class="evk iso">Isolamento</span>':'',t.sed?'<span class="evk sed">Sedação</span>':''].join('');
+ const mot=x=>String(x.motivo||'').split('\n').map(l=>l.replace(/^[-•]\s*/,'').replace(/[;.]\s*$/,'').trim()).filter(Boolean)[0]||'';
+ const tiles=T.map(o=>{const x=o.x,t=o.t,du=evDays(x.adm,x.dia),pe=evOpenP(x).length,cp=x.copiedAt===x.dia,sb=x.sbShift===sk;
+  return `<button type="button" class="evmb g${t.g}" data-pt="${o.i}" aria-pressed="${o.i===PSEL}"><span class="n">${esc(evLab(x,o.i))}${du!=null?` <small>· D${du}</small>`:''}</span><span class="m">${esc(mot(x))}</span><span class="tg">${kk(t)}</span><span class="ft"><i class="${cp?'ok':''}">${cp?'✓':'○'} Evol.</i> <i class="${sb?'ok':''}">${sb?'✓':'○'} SBAR</i>${pe?` · ${pe} pend.`:''}${t.al?` · <i class="al">${t.al} alerta${t.al>1?'s':''}</i>`:''}</span></button>`}).join('');
+ const o=T.find(z=>z.i===PSEL),x=o.x,t=o.t,du=evDays(x.adm,x.dia),di=evDays(x.ih,x.dia),dia=x.dia||evToday();
+ const vmD=t.vm?[t.vmo,(x.vm||{}).fio2&&'FiO2 '+x.vm.fio2,(x.vm||{}).peep&&'PEEP '+x.vm.peep].filter(Boolean).join(' · ')||'sim':'não';
+ const dd=(l,v)=>`<dt>${l}</dt><dd>${v}</dd>`;const nn='<span class="evno">não</span>';
+ const det=`<div class="evmdet" id="ev-mdet"><h3>${esc(evLab(x,PSEL))}${du!=null?` · D${du} UTI`:''}${di!=null?` / D${di} IH`:''}</h3><p>${esc(String(x.motivo||'').split('\n').map(l=>l.replace(/^[-•]\s*/,'').replace(/[;.]\s*$/,'').trim()).filter(Boolean).join('; '))}</p><dl>
+${dd('VM',t.vm?esc(vmD):nn)}${dd('DVA',t.dva?`<span class="evrd">${esc(x.med.dva)}</span>`:nn)}${dd('Sedação',t.sed?esc(x.med.sed):nn)}${dd('ATB',t.atb.length?t.atb.map(a=>{const n=a.d?evDays(a.d,dia):null;return esc(a.n.trim())+(n>0?` D${n}${a.t?'/'+esc(a.t):''}`:'')}).join('<br>'):nn)}${dd('Isolamento',t.iso?esc(t.iso):nn)}${dd('BH 24 h',(x.ctrl||{}).bh?esc(x.ctrl.bh):'<span class="evno">sem</span>')}
+${dd('Dispositivos',(x.disp||[]).filter(d=>d.n.trim()).map(d=>{const n=d.d?evDays(d.d,dia):null;return esc(d.n.trim())+(n>0?` D${n}`:'')}).join('<br>')||nn)}${dd('Alertas',evAlerts(x).map(a=>`<span class="evam">${esc(a)}</span>`).join('<br>')||'<span class="evno">nenhum</span>')}${dd('Pendências',evOpenP(x).map(p=>esc(p.t)).join('<br>')||'<span class="evno">nenhuma</span>')}</dl>
+<div class="acts"><button type="button" class="btn" data-pgo="evolucao" data-pt="${PSEL}">Evolução</button><button type="button" class="btn sec" data-pgo="gerar" data-pt="${PSEL}">SBAR</button><button type="button" class="btn sec" data-pgo="lpp" data-pt="${PSEL}">Lesões</button></div></div>`;
+ return `<div id="ev-pts">${sw}${sum}<div class="evleg"><span><i class="g2"></i>VM e DVA</span><span><i class="g1"></i>VM, DVA ou diálise</span><span><i class="g0"></i>sem suporte</span></div><div class="evmw"><div class="evmap">${tiles}</div>${det}</div><small class="gsub">Leitos em ordem de número. A cor de cima vem do suporte que está na evolução de hoje.</small><div class="acts"><button type="button" class="btn evpt add" id="ev-ptadd">+ Paciente</button></div></div>`}
 function renderPlantao(){const [d,t]=evShiftKey().split('|');
- view.innerHTML=`<section class="band sec-h" style="--c:var(--noc);--f:var(--nocF)"><div class="wrap"><span class="kicker">Plantão de ${evBR(d)} · ${t}</span><h2>Leitos</h2><p>Uma linha por leito. Toque na linha para abrir a Evolução e o SBAR dele. “+ Paciente” cria um leito novo.</p></div></section>
+ view.innerHTML=`<section class="band sec-h" style="--c:var(--noc);--f:var(--nocF)"><div class="wrap"><span class="kicker">Plantão de ${evBR(d)} · ${t}</span><h2>Leitos</h2><p>No mapa, toque no leito para ver o resumo e abrir a Evolução, o SBAR ou as Lesões. Em “Lista”, uma linha por leito. “+ Paciente” cria um leito novo.</p></div></section>
 <section class="band"><div class="wrap gform evo">
 <div class="warn" id="ev-store">${evStoreMsg()}</div>
-${evTableHTML()}
+${evPlantHTML()}
 <p id="ev-msg" class="gst" role="status">${esc(E.msg&&cur==='plantao'?E.msg:'')}</p>
 ${evFechHTML()}
 <div class="acts"><button id="ev-ex" class="btn sec" type="button">Ver um exemplo (caso fictício)</button></div>
 ${evBackupHTML()}
 </div></section>`;
- document.getElementById('ev-pts').addEventListener('click',e=>{const b=e.target.closest('#ev-ptadd,.evtr');if(!b)return;if(b.id==='ev-ptadd'){let n=PTS.find(evEmpty);if(!n){n=evNew();n.uti=E.uti;n.dia=evToday();PTS.push(n)}evSwitch(n);location.hash='evolucao';setTimeout(()=>document.getElementById('ev-rot')?.focus(),60);return}evSwitch(PTS[+b.dataset.pt]);location.hash='evolucao'});
+ document.getElementById('ev-pts').addEventListener('click',e=>{const md=e.target.closest('[data-pmode]');if(md){UI.pmode=md.dataset.pmode;try{EVST&&EVST.setItem(UIK,JSON.stringify(UI))}catch{}renderPlantao();return}
+  const mb=e.target.closest('.evmb[data-pt]');if(mb){PSEL=+mb.dataset.pt;renderPlantao();const dt=document.getElementById('ev-mdet');if(dt&&dt.scrollIntoView&&!matchMedia('(min-width:1000px)').matches)dt.scrollIntoView({block:'nearest'});return}
+  const go=e.target.closest('[data-pgo]');if(go){const x=PTS[+go.dataset.pt];if(x){evSwitch(x);location.hash=go.dataset.pgo}return}
+  const b=e.target.closest('#ev-ptadd,.evtr');if(!b)return;if(b.id==='ev-ptadd'){let n=PTS.find(evEmpty);if(!n){n=evNew();n.uti=E.uti;n.dia=evToday();PTS.push(n)}evSwitch(n);location.hash='evolucao';setTimeout(()=>document.getElementById('ev-rot')?.focus(),60);return}evSwitch(PTS[+b.dataset.pt]);location.hash='evolucao'});
  document.getElementById('ev-ex').addEventListener('click',()=>{let x=PTS.find(p=>p.rot==='Exemplo (fictício)');if(!x){x=evExample();PTS.push(x)}evSwitch(x);E.msg='Exemplo fictício: AVC hemorrágico em VM com DVE. Os dados de hoje estão na caixa “Dados de hoje”, como se tivessem sido ditados, e a evolução pronta está embaixo. Exclua o exemplo quando quiser.';location.hash='evolucao'});
  evMoreBind();evFechBind()}
 // ---------- Atalhos de teclado (Evolução) ----------
