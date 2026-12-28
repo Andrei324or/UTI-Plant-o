@@ -402,6 +402,7 @@ body.dxv #tiles,body.dxv #legend{display:none!important}
 @media(min-width:1000px){.dxw{grid-template-columns:340px minmax(0,1fr);align-items:start}.dxl{position:sticky;top:10px;max-height:calc(100vh - 20px);overflow:auto}}
 
 /* Mapa da UTI */
+.evcloud .evcf{max-width:420px}.evcloud .warn.evcw{margin:8px 0}.evcx summary{cursor:pointer;color:var(--soft);margin-top:6px}
 .evpsw{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.evpsw .btn[aria-pressed=true]{background:var(--noc);color:#fff;border-color:var(--noc)}
 .evmsum{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.evmsum span{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:3px 9px;font-size:14px}.evmsum b{color:var(--noc)}
 .evleg{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--soft);font-size:13px;margin:0 0 8px}.evleg i{display:inline-block;width:14px;height:5px;margin-right:5px;vertical-align:middle;border-radius:2px}
@@ -2369,7 +2370,7 @@ root.addEventListener('click',e=>{const t=e.target;if(t.id==='ev-ivauto'){E.ivMo
  document.getElementById('ev-trbtn').addEventListener('click',()=>evTrendSet(!EVTR));document.getElementById('ev-trx').addEventListener('click',()=>evTrendSet(false));view.classList.toggle('evside',!!EVTR&&evWide());
  document.getElementById('ev-ex')?.addEventListener('click',()=>{if(E.busy)return;let x=PTS.find(p=>p.rot==='Exemplo (fictício)');if(!x){x=evExample();PTS.push(x)}evSwitch(x);E.msg='Exemplo fictício: AVC hemorrágico em VM com DVE. Os dados de hoje estão na caixa acima, como se tivessem sido ditados, e a evolução pronta está embaixo. Exclua o exemplo quando quiser.';renderEvo();document.getElementById('ev-msg')?.scrollIntoView({block:'center'})});
  document.getElementById('ev-pts').addEventListener('click',e=>{if(E.busy)return;const b=e.target.closest('.evpt');if(!b)return;if(b.id==='ev-ptadd'){const n=evNew();n.uti=E.uti;n.dia=E.dia;PTS.push(n);evSwitch(n)}else evSwitch(PTS[+b.dataset.pt]);renderEvo();view.scrollIntoView()});
- {const del=document.getElementById('ev-del');let armT=null;del.addEventListener('click',()=>{if(!del.dataset.arm){del.dataset.arm='1';del.textContent=`Toque de novo para excluir ${evLab(E,PTS.indexOf(E))} e todos os dias`;armT=setTimeout(()=>{delete del.dataset.arm;del.textContent='Excluir paciente'},5000);return}clearTimeout(armT);const i=PTS.indexOf(E),lab=evLab(E,i);PTS.splice(i,1);if(!PTS.length)PTS.push(evNew());E=PTS[Math.max(0,i-1)];evGenLoad(E);E.msg=`${lab} foi excluído deste aparelho.`;evSaveNow();renderEvo();E.msg=''})}
+ {const del=document.getElementById('ev-del');let armT=null;del.addEventListener('click',()=>{if(!del.dataset.arm){del.dataset.arm='1';del.textContent=`Toque de novo para excluir ${evLab(E,PTS.indexOf(E))} e todos os dias`;armT=setTimeout(()=>{delete del.dataset.arm;del.textContent='Excluir paciente'},5000);return}clearTimeout(armT);const i=PTS.indexOf(E),lab=evLab(E,i);try{evDelMark(E)}catch{}PTS.splice(i,1);if(!PTS.length)PTS.push(evNew());E=PTS[Math.max(0,i-1)];evGenLoad(E);E.msg=`${lab} foi excluído deste aparelho.`;evSaveNow();renderEvo();E.msg=''})}
  document.getElementById('ev-days')?.addEventListener('click',e=>{if(E.busy)return;const b=e.target.closest('[data-day]');if(!b||b.dataset.day===E.dia)return;evGoDay(b.dataset.day);renderEvo()});
  document.getElementById('ev-pend').addEventListener('click',e=>{const b=e.target.closest('[data-pd]');if(!b)return;const x=E.pend[+b.dataset.i];if(!x)return;E.gs=E.gs||{};E.gs[x.p]=x.v;if(b.dataset.pd==='new')evSet(x.p,x.v);else if(b.dataset.pd==='join')evSet(x.p,evGet(x.p).trim().replace(/[;.]\s*$/,'')+(x.p==='hma'||x.p==='s'?'\n\n':x.p==='lab'?'\n':'; ')+x.v);E.pend.splice(+b.dataset.i,1);E.msg=E.pend.length?`Faltam ${E.pend.length} para escolher.`:'Pronto. Confira o texto antes de copiar.';renderEvo();document.getElementById('ev-pend')?.scrollIntoView({block:'center'})});
  document.getElementById('ev-sug').addEventListener('click',evSug);
@@ -2522,7 +2523,7 @@ async function evFechar(){const m=document.getElementById('ev-fpmsg');const n=PT
  FECH={name,n,key:evPackKey()};const c=document.getElementById('ev-fpconf');if(c)c.innerHTML=evFechConf();if(m)m.textContent=''}
 function evFechClear(){const m=document.getElementById('ev-fpmsg');if(!FECH)return;
  if(evPackKey()!==FECH.key){FECH=null;document.getElementById('ev-fpconf').innerHTML='';if(m)m.textContent='Algo mudou depois da cópia. Toque em Fechar plantão de novo para salvar a versão atual antes de limpar.';return}
- const name=FECH.name;PTS.splice(0,PTS.length);E=evNew();PTS.push(E);evGenBlank();try{EVST&&EVST.removeItem(EVK)}catch{}FECH=null;
+ const name=FECH.name;if(CLD.key){clearTimeout(CLD.timer);CLD.key=null;CLD.salt=null;CLD.rev='';CLD.lastJson='';CLD.st='locked';CLD.head={at:CLD.at,n:CLD.n}}PTS.splice(0,PTS.length);E=evNew();PTS.push(E);evGenBlank();try{EVST&&EVST.removeItem(EVK)}catch{}FECH=null;
  E.msg=`Plantão fechado. Os leitos foram apagados deste computador. Antes de sair, apague o arquivo ${name} da pasta Downloads, depois de levar a cópia com você.`;renderPlantao()}
 function evFechBind(){const f=document.getElementById('ev-impf');document.getElementById('ev-fpimp')?.addEventListener('click',()=>f&&f.click());
  document.getElementById('ev-fpgo')?.addEventListener('click',evFechar);
@@ -2709,7 +2710,7 @@ async function distributeRules(){if(G.distBusy||!G.livre.trim())return;
  let n=0;for(const k of Object.keys(A)){if(!A[k].length)continue;G[k]=(G[k].trim()?G[k].trim()+'\n':'')+A[k].join('\n');const el=document.getElementById('g-'+k);if(el)el.value=G[k];n++}
  G.distMsg=n?`Separei por regras em ${n} ${n===1?'campo':'campos'}. Confira onde cada dado ficou.`:'Não encontrei dados para separar.';updCrit();updDist();openStep('s2')}
 
-async function evBuild(){if(E.busy)return;const P=E;P.busy=true;P.lac=[];const st=[];evUpd();
+async function evBuild(){if(E.busy)return;const P=E;P.mt=Date.now();P.busy=true;P.lac=[];const st=[];evUpd();
  try{
   if(P.ant.trim()&&P.ant!==P.antUsed){const n=evParse(P.ant);if(!n)st.push('Não reconheci a evolução de ontem: confira se começa com “# Pela UTI”.');else{evLoadAnt(n);P.busy=true;const du=evDays(P.adm,P.dia),di=evDays(P.ih,P.dia);st.push(`Evolução de ${evBR(n.prev)} trazida: hoje é D${du??'?'} UTI / D${di??'?'} IH.`)}}
   if(P.livre.trim()&&P.livre!==P.livreUsed){P.msg='Separando os dados de hoje…';if(E===P)evUpd();st.push(await (SAMPLE?evFillCore:evFillRules).call(null))}
@@ -2728,8 +2729,83 @@ const EVST=(()=>{try{const s=window.localStorage,k='__nanda_t';s.setItem(k,'1');
 const EVX=['busy','msg','lac','pend','hist'];
 const evSnap=x=>{const o={};for(const k of Object.keys(x))if(!EVX.includes(k))o[k]=x[k];return JSON.parse(JSON.stringify(o))};
 let evSaveT=null,evSaveErr=false;
-function evSave(){if(!EVST)return;clearTimeout(evSaveT);evSaveT=setTimeout(evSaveNow,400)}
-function evSaveNow(){if(!EVST)return;clearTimeout(evSaveT);try{for(const p of PTS){p.hist=p.hist||{};p.hist[p.dia]=evSnap(p);const ks=Object.keys(p.hist).sort();while(ks.length>21)delete p.hist[ks.shift()]}
+// ---------- Leitos na conta Claude (trancados com a chave) ----------
+const CLD={db:null,base:'',st:'',head:null,key:null,salt:null,iter:250000,rev:'',lastJson:'',busy:false,dirty:false,timer:0,at:'',n:0,msg:'',del:[]};
+const EVDELK='nanda-uti-excluidos';
+function evDelLoad(){try{const a=JSON.parse((EVST&&EVST.getItem(EVDELK))||'[]');return Array.isArray(a)?a.filter(x=>x&&typeof x.k==='string'&&typeof x.t==='number'):[]}catch{return []}}
+function evDelSave(a){const lim=Date.now()-45*864e5;a=a.filter(x=>x.t>lim);try{EVST&&EVST.setItem(EVDELK,JSON.stringify(a))}catch{}return a}
+const evPKey=x=>evNorm(x.rot||'')+'|'+(x.adm||'');
+function evDelMark(p){if(!(p.rot||p.adm))return;const a=evDelLoad().filter(x=>x.k!==evPKey(p));a.push({k:evPKey(p),t:Date.now()});evDelSave(a)}
+async function evGz(u8){if(typeof CompressionStream==='undefined')return null;try{const s=new Blob([u8]).stream().pipeThrough(new CompressionStream('gzip'));return new Uint8Array(await new Response(s).arrayBuffer())}catch{return null}}
+async function evGunz(u8){const s=new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'));return new Uint8Array(await new Response(s).arrayBuffer())}
+const evCHead=()=>CLD.db.doc(CLD.base+'/nuvem');const evCPart=i=>CLD.db.doc(CLD.base+'/nuvem-p'+i);
+function evCRev(){const a=crypto.getRandomValues(new Uint8Array(9));return b64(a).replace(/[^A-Za-z0-9]/g,'')}
+async function evCRead(h){const n=h.parts|0;let s='';for(let i=0;i<n;i++){const p=await evCPart(i).get();const d=p.exists?p.data():null;if(!d||d.rev!==h.rev)throw {code:'torn'};s+=d.d}
+ let pt=new Uint8Array(await CRY.decrypt({name:'AES-GCM',iv:ub64(h.iv)},CLD.key,ub64(s)));if(h.z)pt=await evGunz(pt);const o=JSON.parse(new TextDecoder().decode(pt));if(!o||o.app!=='nanda-uti-evolucao'||!Array.isArray(o.pts))throw {code:'fmt'};return o}
+function evCMerge(d){const today=evToday();const delAll=new Map();for(const x of [...evDelLoad(),...(Array.isArray(d.del)?d.del:[])])if(x&&typeof x.k==='string'&&typeof x.t==='number'&&!(delAll.get(x.k)>=x.t))delAll.set(x.k,x.t);
+ const killed=p=>{const t=delAll.get(evPKey(p));return t!=null&&t>=(+p.mt||0)};let nw=0,up=0;
+ for(const r0 of d.pts){const h=r0&&r0.hist&&typeof r0.hist==='object'?r0.hist:{};const ks=Object.keys(h).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)).sort();if(!ks.length)continue;const s=h[r0.dia]||h[ks[ks.length-1]];
+  const p=Object.assign(evNew(),s,{hist:h});if(killed(p))continue;const ex=PTS.find(x=>evPKey(x)===evPKey(p)&&(x.rot||x.adm));
+  if(ex){if((+p.mt||0)>(+ex.mt||0)){const hist=Object.assign({},ex.hist||{},h);for(const k of Object.keys(ex))delete ex[k];Object.assign(ex,p,{hist});if(ex.dia<today)evRoll(ex,today);up++}else{ex.hist=ex.hist||{};for(const k of ks)if(!ex.hist[k]&&k!==ex.dia){ex.hist[k]=h[k]}}}
+  else{if(p.dia<today)evRoll(p,today);if(PTS.length===1&&evEmpty(PTS[0]))PTS.splice(0,1);PTS.push(p);nw++}}
+ for(let i=PTS.length-1;i>=0;i--)if((PTS[i].rot||PTS[i].adm)&&killed(PTS[i]))PTS.splice(i,1);if(!PTS.length)PTS.push(evNew());if(!PTS.includes(E)){E=PTS[0];try{evGenLoad(E)}catch{}}
+ CLD.del=evDelSave([...delAll].map(([k,t])=>({k,t})));if(evMapOk(d.mapa)&&!EVMAP)evMapSave({cols:d.mapa.cols,pos:d.mapa.pos});return {nw,up}}
+function evCPack(){const o=evPack();o.del=evDelLoad();return o}
+function evCRealN(){return PTS.filter(p=>!evEmpty(p)).length}
+async function evCPush(force){if(!CLD.key||!CLD.db)return;if(CLD.busy){CLD.dirty=true;return}CLD.busy=true;CLD.dirty=false;
+ try{let h=await evCHead().get();let hd=h.exists?h.data():null;
+  if(hd&&hd.rev!==CLD.rev){if(hd.salt!==b64(CLD.salt)){evCLock('A chave da conta mudou em outro aparelho. Digite a chave de novo.');return}const d=await evCRead(hd);evCMerge(d);CLD.rev=hd.rev;try{evSaveNowLocal()}catch{}if(cur==='plantao')renderPlantao()}
+  if(!evCRealN()&&hd&&(hd.n|0)>0)return;
+  const pk=evCPack();const js=JSON.stringify(pk);if(!force&&js===CLD.lastJson&&hd&&hd.rev===CLD.rev)return;
+  const raw=new TextEncoder().encode(js);const gz=await evGz(raw);const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await CRY.encrypt({name:'AES-GCM',iv},CLD.key,gz||raw);const s=b64(ct);
+  const CH=180000,parts=Math.max(1,Math.ceil(s.length/CH)),rev=evCRev();for(let i=0;i<parts;i++)await evCPart(i).set({rev,i,d:s.slice(i*CH,(i+1)*CH)});
+  const at=new Date().toISOString(),n=evCRealN();await evCHead().set({app:'nanda-uti-nuvem',v:1,kdf:'PBKDF2-SHA256',iter:CLD.iter,alg:'AES-GCM',salt:b64(CLD.salt),iv:b64(iv),z:gz?1:0,parts,rev,at,n});
+  const old=hd?hd.parts|0:0;for(let i=parts;i<old;i++){try{await evCPart(i).delete()}catch{}}
+  CLD.rev=rev;CLD.lastJson=js;CLD.at=at;CLD.n=n;CLD.msg='';CLD.st='on'}
+ catch(e){CLD.msg=e&&e.code==='quota_exceeded'?'A conta Claude não tem mais espaço para esta página. Os leitos continuam neste aparelho.':'Não consegui salvar na conta agora. Os leitos continuam neste aparelho; tento de novo na próxima mudança.';CLD.dirty=true}
+ finally{CLD.busy=false;evCPaint();if(CLD.dirty&&CLD.key){CLD.dirty=false;clearTimeout(CLD.timer);CLD.timer=setTimeout(()=>evCPush(),4000)}}}
+function evCloudKick(){if(typeof CLD==='undefined'||!CLD.key)return;clearTimeout(CLD.timer);CLD.timer=setTimeout(()=>evCPush(),2500)}
+async function evCPull(){if(!CLD.key||!CLD.db||CLD.busy)return;try{const h=await evCHead().get();const hd=h.exists?h.data():null;if(!hd||hd.rev===CLD.rev)return;if(hd.salt!==b64(CLD.salt)){evCLock('A chave da conta mudou em outro aparelho. Digite a chave de novo.');return}
+ CLD.busy=true;const d=await evCRead(hd);const r=evCMerge(d);CLD.rev=hd.rev;CLD.at=hd.at;CLD.n=hd.n|0;CLD.busy=false;try{evSaveNowLocal()}catch{}if(r.nw||r.up){if(cur==='plantao')renderPlantao();else if(cur==='evolucao')renderEvo()}evCPaint()}catch{CLD.busy=false}}
+function evCLock(msg){CLD.key=null;CLD.salt=null;CLD.rev='';CLD.lastJson='';CLD.st=CLD.head||true?'locked':'none';CLD.msg=msg||'';evCPaint()}
+async function evCOpen(pw){const m=t=>{CLD.msg=t;evCPaint()};try{const h=await evCHead().get();const hd=h.exists?h.data():null;if(!hd){CLD.st='none';m('Ainda não há leitos guardados na sua conta. Crie a chave abaixo.');return}
+ const salt=ub64(hd.salt);let k;try{k=await evKey(pw,salt,hd.iter|0||250000)}catch{m('Este navegador não consegue abrir a chave. Use o Chrome, o Edge ou o Safari atualizado.');return}
+ CLD.key=k;CLD.salt=salt;CLD.iter=hd.iter|0||250000;let d;try{d=await evCRead(hd)}catch(e){CLD.key=null;CLD.salt=null;m(e&&e.code==='torn'?'Os leitos estavam sendo salvos em outro aparelho. Tente de novo em alguns segundos.':'Chave errada. Tente de novo.');return}
+ const r=evCMerge(d);CLD.rev=hd.rev;CLD.at=hd.at;CLD.n=hd.n|0;CLD.st='on';CLD.msg=`Leitos abertos da conta: ${r.nw} ${r.nw===1?'novo':'novos'} neste aparelho${r.up?`, ${r.up} ${r.up===1?'atualizado':'atualizados'}`:''}.`;evSaveNowLocal();renderPlantao();evCPush()}
+ catch{m('Não consegui falar com a conta agora. Tente de novo.')}}
+async function evCCreate(pw){try{const h=await evCHead().get();if(h.exists){CLD.st='locked';CLD.head=h.data();CLD.msg='Já existem leitos guardados na sua conta. Digite a chave que você criou.';evCPaint();return}
+ const salt=crypto.getRandomValues(new Uint8Array(16));CLD.key=await evKey(pw,salt,250000);CLD.salt=salt;CLD.iter=250000;CLD.rev='';CLD.st='on';CLD.msg='Chave criada. Os leitos deste aparelho estão sendo guardados na sua conta.';evCPaint();await evCPush(true)}
+ catch{CLD.key=null;CLD.msg='Não consegui criar agora. Tente de novo.';evCPaint()}}
+async function evCWipe(){try{const h=await evCHead().get();const n=h.exists?(h.data().parts|0):0;await evCHead().delete();for(let i=0;i<Math.max(n,1);i++){try{await evCPart(i).delete()}catch{}}CLD.key=null;CLD.salt=null;CLD.rev='';CLD.head=null;CLD.st='none';CLD.msg='Os leitos foram apagados da sua conta Claude. Os deste aparelho continuam aqui.'}catch{CLD.msg='Não consegui apagar agora. Tente de novo.'}evCPaint()}
+const evCWhen=t=>{if(!t)return '';const d=new Date(t);if(isNaN(d))return '';const p=n=>String(n).padStart(2,'0');return `${p(d.getDate())}/${p(d.getMonth()+1)} às ${p(d.getHours())}:${p(d.getMinutes())}`};
+function evCloudHTML(){if(!CLD.db||!CLD.st||CLD.st==='off')return '';const st=CLD.st;const warn='<p class="warn evcw"><b>Se esquecer a chave, os leitos da conta não voltam.</b> No computador do hospital, no fim do plantão, toque em “Desligar e limpar este computador” e saia da sua conta Claude.</p>';
+ const msg=`<p class="gst" id="ev-cmsg" role="status">${esc(CLD.msg||'')}</p>`;let b='';
+ if(st==='loading')b='<p class="gsub">Procurando os leitos na sua conta Claude…</p>';
+ else if(st==='none')b=`<p class="gsub">Guarde os leitos na sua conta Claude para abrir em qualquer computador: entre no claude.ai, abra esta página e digite a chave. Os leitos saem deste aparelho trancados com a sua chave, e nem o Claude nem o servidor conseguem ler sem ela. Depois disso, cada mudança é salva sozinha.</p>${warn}<form class="evcf" id="ev-cnew" autocomplete="off"><label class="fld"><span>Crie uma chave (8 caracteres ou mais)</span><input type="password" id="ev-ck1" autocomplete="new-password" minlength="8" required></label><label class="fld"><span>Repita a chave</span><input type="password" id="ev-ck2" autocomplete="new-password" minlength="8" required></label><div class="acts"><button class="btn" type="submit">Criar a chave e guardar os leitos</button></div></form>`;
+ else if(st==='locked')b=`<p class="gsub">${CLD.head&&CLD.head.at?`Há leitos guardados na sua conta (${CLD.head.n|0} ${(CLD.head.n|0)===1?'leito':'leitos'}, salvos em ${evCWhen(CLD.head.at)}). `:''}Digite a chave para abrir aqui. Os leitos que já estão neste aparelho ficam e se juntam aos da conta.</p><form class="evcf" id="ev-copen" autocomplete="off"><label class="fld"><span>Chave</span><input type="password" id="ev-ck" autocomplete="current-password" required></label><div class="acts"><button class="btn" type="submit">Abrir os leitos</button></div></form>${warn}<details class="evcx"><summary>Esqueci a chave</summary><p class="gsub">Sem a chave não há como abrir. Você pode apagar os leitos da conta e criar uma chave nova; os leitos deste aparelho continuam aqui.</p><button type="button" class="btn sec" id="ev-cwipe">Apagar os leitos da conta</button></details>`;
+ else if(st==='on')b=`<p class="gsub"><b>Ligado à sua conta Claude.</b> Cada mudança é salva sozinha, trancada com a sua chave.${CLD.at?` Último salvamento: ${evCWhen(CLD.at)}${CLD.n?` (${CLD.n} ${CLD.n===1?'leito':'leitos'})`:''}.`:''}${CLD.busy?' Salvando…':''}</p><div class="acts"><button type="button" class="btn sec" id="ev-csave">Salvar agora</button><button type="button" class="btn sec" id="ev-coff">Desligar neste aparelho</button><button type="button" class="btn" id="ev-coffclr">Desligar e limpar este computador</button></div>${warn}`;
+ else if(st==='err')b='<p class="gsub">Não consegui falar com a sua conta Claude agora. Os leitos continuam neste aparelho.</p><div class="acts"><button type="button" class="btn sec" id="ev-cretry">Tentar de novo</button></div>';
+ return `<section class="escg evfp evcloud" aria-labelledby="ev-ch"><h3 id="ev-ch">Leitos na conta Claude</h3>${b}${msg}</section>`}
+function evCPaint(){const el=document.getElementById('ev-cloud');if(!el)return;const k=[CLD.st,CLD.head&&CLD.head.at,CLD.at,CLD.n,CLD.busy].join('|');const m=document.getElementById('ev-cmsg');if(m&&el.dataset.k===k){m.textContent=CLD.msg||'';return}const a=document.activeElement;if(m&&a&&el.contains(a)&&a.tagName==='INPUT'){m.textContent=CLD.msg||'';return}el.innerHTML=evCloudHTML();el.dataset.k=k}
+function evCBind(){const el=document.getElementById('ev-cloud');if(!el||el.dataset.b)return;el.dataset.b='1';el.dataset.k=[CLD.st,CLD.head&&CLD.head.at,CLD.at,CLD.n,CLD.busy].join('|');
+ el.addEventListener('submit',e=>{e.preventDefault();const f=e.target;if(f.id==='ev-cnew'){const a=document.getElementById('ev-ck1').value,b=document.getElementById('ev-ck2').value;if(a.length<8){CLD.msg='A chave precisa ter 8 caracteres ou mais.';evCPaint();return}if(a!==b){CLD.msg='As duas chaves não são iguais.';evCPaint();return}document.activeElement?.blur?.();CLD.msg='Criando a chave…';evCPaint();evCCreate(a)}
+  if(f.id==='ev-copen'){const k=document.getElementById('ev-ck').value;if(!k)return;document.activeElement?.blur?.();CLD.msg='Abrindo…';evCPaint();evCOpen(k)}});
+ el.addEventListener('click',e=>{const t=e.target;if(t.id==='ev-csave'){evCPush(true)}
+  if(t.id==='ev-coff'){clearTimeout(CLD.timer);const go=()=>{CLD.key=null;CLD.salt=null;CLD.rev='';CLD.lastJson='';CLD.st='locked';CLD.head={at:CLD.at,n:CLD.n};CLD.msg='Desligado neste aparelho. Os leitos continuam aqui e na sua conta.';evCPaint()};(CLD.busy?new Promise(r=>setTimeout(r,1500)):evCPush()).then(go,go)}
+  if(t.id==='ev-coffclr'){if(!t.dataset.arm){t.dataset.arm='1';t.textContent='Toque de novo: salva na conta e limpa este computador';setTimeout(()=>{if(t.isConnected){delete t.dataset.arm;t.textContent='Desligar e limpar este computador'}},6000);return}
+   clearTimeout(CLD.timer);CLD.msg='Salvando na conta antes de limpar…';evCPaint();const fin=ok=>{if(!ok){CLD.msg='Não consegui salvar na conta agora, então não limpei nada. Tente de novo.';evCPaint();return}CLD.key=null;CLD.salt=null;CLD.rev='';CLD.lastJson='';CLD.st='locked';CLD.head={at:CLD.at,n:CLD.n};PTS.splice(0,PTS.length);E=evNew();PTS.push(E);try{evGenBlank()}catch{}try{EVST&&EVST.removeItem(EVK)}catch{}CLD.msg='Desligado e limpo. Os leitos estão na sua conta Claude. Agora saia da conta Claude neste computador.';renderPlantao()};
+   (async()=>{const w=()=>new Promise(r=>setTimeout(r,300));for(let i=0;i<30&&CLD.busy;i++)await w();await evCPush(true);fin(!CLD.dirty&&!/Não consegui/.test(CLD.msg))})()}
+  if(t.id==='ev-cwipe'){if(!t.dataset.arm){t.dataset.arm='1';t.textContent='Toque de novo para apagar da conta';return}evCWipe()}
+  if(t.id==='ev-cretry')evCInit()})}
+async function evCInit(){try{const c=window.claude;if(!c||!c.use)return;const db=await c.use('db');if(!db){CLD.st='off';return}const u=await c.use('user');const id=u&&u.id?await u.id():null;if(!id){CLD.st='off';return}
+ CLD.db=db;CLD.base='data/users/'+id;CLD.st='loading';evCPaint();const to=setTimeout(()=>{if(CLD.st==='loading'){CLD.st='err';evCPaint()}},10000);
+ const h=await evCHead().get();clearTimeout(to);CLD.head=h.exists?h.data():null;if(!CLD.key)CLD.st=CLD.head?'locked':'none';evCPaint()}catch{CLD.st='err';evCPaint()}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&CLD.key)evCPull()});
+for(const ev of ['input','change'])document.addEventListener(ev,e=>{try{const v=document.getElementById('view');if(E&&v&&v.contains(e.target)&&['evolucao','gerar','lpp','plantao'].includes(cur)&&!(e.target.closest&&e.target.closest('#ev-cloud,#ev-fp,#ev-bk')))E.mt=Date.now()}catch{}},true);
+setTimeout(evCInit,0);
+function evSave(){if(!EVST){evCloudKick();return}clearTimeout(evSaveT);evSaveT=setTimeout(evSaveNow,400)}
+function evSaveNow(){evCloudKick();evSaveNowLocal()}
+function evSaveNowLocal(){if(!EVST)return;clearTimeout(evSaveT);try{for(const p of PTS){p.hist=p.hist||{};p.hist[p.dia]=evSnap(p);const ks=Object.keys(p.hist).sort();while(ks.length>21)delete p.hist[ks.shift()]}
  EVST.setItem(EVK,JSON.stringify({v:1,cur:PTS.indexOf(E),pts:PTS.map(p=>({dia:p.dia,hist:p.hist}))}));evSaveErr=false}catch{evSaveErr=true}
  const st=document.getElementById('ev-store');if(st)st.innerHTML=evStoreMsg();evSideUpd();if(document.body.classList.contains('leito'))evPacl()}
 function evRoll(p,day){const old=p.dia;p.hist[old]=evSnap(p);p.dia=day;p.pends=(p.pends||[]).filter(x=>!x.done);p.copiedAt='';p.sbarAt='';p.ctrl={};p.lab='';p.obs='';p.livre='';p.livreUsed='';p.ant='';p.antUsed='';p.cdia='';p.sOld=!!p.s;p.lac=[];p.pend=[];
@@ -2806,10 +2882,11 @@ function renderPlantao(){evAutoDxAll();const [d,t]=evShiftKey().split('|');
 <div class="warn" id="ev-store">${evStoreMsg()}</div>
 ${evPlantHTML()}
 <p id="ev-msg" class="gst" role="status">${esc(E.msg&&cur==='plantao'?E.msg:'')}</p>
+<div id="ev-cloud">${evCloudHTML()}</div>
 ${evFechHTML()}
 <div class="acts"><button id="ev-ex" class="btn sec" type="button">Ver um exemplo (caso fictício)</button></div>
 ${evBackupHTML()}
-<small class="gsub">Versão do app: 28/12/2026 12:01</small>
+<small class="gsub">Versão do app: 28/12/2026 16:47</small>
 </div></section>`;
  document.getElementById('ev-pts').addEventListener('click',e=>{const md=e.target.closest('[data-pmode]');if(md){UI.pmode=md.dataset.pmode;EVMEDIT=false;EVMSEL=null;try{EVST&&EVST.setItem(UIK,JSON.stringify(UI))}catch{}renderPlantao();return}
   if(e.target.closest('#ev-mapedit')){if(EVMEDIT){EVMEDIT=false;EVMSEL=null;renderPlantao();return}EVMEDIT=true;EVMSEL=null;renderPlantao();return}
@@ -2823,7 +2900,7 @@ ${evBackupHTML()}
  document.getElementById('ev-ex').addEventListener('click',()=>{let x=PTS.find(p=>p.rot==='Exemplo (fictício)');if(!x){x=evExample();PTS.push(x)}evSwitch(x);E.msg='Exemplo fictício: AVC hemorrágico em VM com DVE. Os dados de hoje estão na caixa “Dados de hoje”, como se tivessem sido ditados, e a evolução pronta está embaixo. Exclua o exemplo quando quiser.';location.hash='evolucao'});
  {const mc=document.getElementById('ev-mcols');if(mc)mc.addEventListener('change',()=>{const n=+mc.value;if(!EVMAP||!(n>=2&&n<=12))return;const T=PTS.map((x,i)=>({x,i})).filter(o=>!evEmpty(o.x));const {S}=evMapSlots(T,EVMAP);const pos={};
   for(const [z,v] of S){const r=Math.floor(v/EVMAP.cols),c=v%EVMAP.cols;if(c<n)pos[evMapKey(z.x)]=r*n+c}const R=evMapSlots(T,{cols:n,pos}).S;evMapSave({cols:n,pos:Object.fromEntries([...R].map(([z,v])=>[evMapKey(z.x),v]))});renderPlantao()})}
- evMoreBind();evFechBind()}
+ evMoreBind();evFechBind();evCBind()}
 // ---------- Atalhos de teclado (Evolução) ----------
 document.addEventListener('keydown',e=>{if(cur!=='evolucao'||!e.altKey||e.ctrlKey||e.metaKey)return;const k=e.code;
  if(k==='KeyC'){const b=document.getElementById('ev-copy');if(b){e.preventDefault();b.click()}}
