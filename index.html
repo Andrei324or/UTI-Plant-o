@@ -920,7 +920,7 @@ function sbAuto(){const A={};const V=G.dv.filter(x=>!dvOut(x)&&!x.ev);
 // Evolução do mesmo leito -> SBAR (quando o SBAR não tem o dado)
 const RL={
  low:t=>String(t||''),
- nums:t=>(String(t||'').match(/[+\-−]?\d[\d.]*(?:,\d+)?/g)||[]).map(XN).filter(x=>isFinite(x)),
+ nums:t=>(String(t||'').replace(/(\d)\s*[-–]\s*(?=\d)/g,'$1 ').match(/[+\-−]?\d[\d.]*(?:,\d+)?/g)||[]).map(XN).filter(x=>isFinite(x)),
  has:t=>{t=String(t||'').trim();return !!t&&!/^(?:n[aã]o|sem|nega|nenhum|nenhuma|-|—)\b/i.test(t)},
  lv(txt,re){const m=re.exec(String(txt||''));return m?XN(m[1]):null},
  fmt:v=>String(v).replace('.',',')
@@ -959,7 +959,7 @@ function rlRules(){const C=rlCtx(),w=C.why,A=C.all,out=[];const F=RL.fmt;
  // 2. choque e perfusão
  {const ev=[];if(C.dva)ev.push(`uso de DVA (${C.dva.split(/;\s*|,\s+/)[0].trim()})`);if(C.pam!=null&&C.pam<65)ev.push(`PAM mínima de ${F(C.pam)} mmHg`);if(C.lac!=null&&C.lac>2)ev.push(`lactato de ${F(C.lac)}`);if(/tec\s*(?:>|acima|maior)|enchimento capilar (?:lento|>)|livedo|mottling|extremidades fri/i.test(A))ev.push('má perfusão periférica ao exame');
   if(ev.length){const f=[];if(sep.test(w))f.push('choque séptico');else if(/cardiog/i.test(w))f.push('choque cardiogênico');else if(bleedRe.test(w))f.push('perda volêmica');else f.push('instabilidade hemodinâmica');if(C.sed&&C.pam!=null&&C.pam<65)f.push('sedação contínua');
-   const iv=['Registrar PAM de 1/1 h e ajustar a DVA pela meta prescrita; comunicar PAM abaixo da meta, extremidades frias ou TEC acima de 3 s'];if(C.lac!=null&&C.lac>2)iv.push('Colher lactato no horário prescrito e comunicar se não estiver caindo');
+   const iv=['Registrar PAM de 1/1 h e ajustar a DVA pela meta prescrita; comunicar PAM abaixo da meta, extremidades frias ou TEC acima de 3 s'];if(C.dva)iv.push('Infundir a DVA em bomba, por via exclusiva do CICC, sem bolus nem outra droga na mesma via; trocar seringa ou frasco em paralelo, sem interromper a infusão');if(C.lac!=null&&C.lac>2)iv.push('Colher lactato no horário prescrito e comunicar se não estiver caindo');
    out.push({c:'00204',t:RLT('Perfusão tissular periférica ineficaz (00204)',f,ev),iv})}
   else if(sep.test(w))out.push({c:'00205',t:RLT('Risco de choque (00205)',['sepse']),iv:['Registrar PAM, FC e lactato conforme prescrição; comunicar PAM abaixo de 65 mmHg ou queda da diurese']})}
  // 3. sangramento e volume
@@ -1010,8 +1010,25 @@ function rlRules(){const C=rlCtx(),w=C.why,A=C.all,out=[];const F=RL.fmt;
  {const ev=[];if(C.cpot!=null&&C.cpot>=3)ev.push(`CPOT ${C.cpot}`);if(C.bps!=null&&C.bps>=6)ev.push(`BPS ${C.bps}`);if(C.eva!=null&&C.eva>=4)ev.push(`dor ${C.eva}/10`);
   if(ev.length){const f=[];if(/\bpo\b|p[oó]s[- ]?operat|cirurgi|dreno/i.test(w+' '+C.dvs))f.push('ferida cirúrgica e drenos');if(/politrauma|fratura|trauma/i.test(w))f.push('trauma');if(!f.length)f.push('agente lesivo físico');
    out.push({c:'00132',t:RLT('Dor aguda (00132)',f,ev),iv:['Avaliar a dor com CPOT ou BPS de 4/4 h e 30 min após o analgésico; comunicar CPOT 3 ou mais ou BPS 6 ou mais']})}}
- // glicemia fora da meta entra só como prescrição
- const hg=C.hgt.filter(x=>x>=20);if(hg.some(x=>x<70||x>180))out.push({c:'',t:'',iv:[`HGT conforme protocolo; comunicar abaixo de 70 ou acima de 180 mg/dL (houve ${hg.some(x=>x<70)?'hipoglicemia':'hiperglicemia'})`]});
+ // 2b. inotrópico ou choque cardiogênico: débito cardíaco
+ {const ino=/dobutamin|milrinon|levosimend/i.exec(C.dva+' '+((C.m&&C.m.dva)||''));const cg=/choque cardiog[eê]nico|\bic descompensada|insufici[eê]ncia card[ií]aca[a-zà-ú ]*|edema agudo de pulm[aã]o|\beap\b|miocardite|p[oó]s[- ]?pcr/i.exec(w);
+  if(ino||cg){const f=[];if(ino)f.push(`uso de inotrópico (${ino[0].toLowerCase()}${/a$/.test(ino[0])?'':'a'})`.replace('levosimenda','levosimendana'));if(cg)f.push(/^eap$/i.test(cg[0])?'edema agudo de pulmão':/^p[oó]s/i.test(cg[0])?'pós-PCR':cg[0].toLowerCase().trim());
+   out.push({p:1,c:'00240',t:RLT('Risco de débito cardíaco diminuído (00240)',f),iv:['Manter monitorização cardíaca contínua e registrar FC, ritmo e PAM de 1/1 h; comunicar arritmia nova, PAM abaixo da meta ou queda da diurese','Avaliar perfusão (TEC, temperatura das extremidades, nível de consciência) e diurese de 1/1 h durante o inotrópico; comunicar piora']})}}
+ // 14. jejum ou dieta suspensa: ingestão nutricional
+ {const jre=/\bjejum\b(?!\s*[:=]?\s*n[aã]o)|dieta (?:zero|suspensa|pausada)|\bzero via oral\b|\bnpo\b|sem dieta/i;const dtx=String(E.dieta||'');const jj=jre.exec(dtx)&&!/\bnpt\b|parenteral/i.test(dtx);
+  if(jj){let n=1;for(const d of Object.keys(E.hist||{}).filter(d=>d<E.dia).sort().reverse()){if(jre.test(String((E.hist[d]||{}).dieta||'')))n++;else break}
+   const why=/para\s+([^;.,\n]{3,40})/i.exec(dtx);const f=[why?`jejum para ${why[1].trim()}`:'jejum'];
+   const iv=['Registrar o início e o motivo do jejum e lembrar a equipe de reavaliar a liberação da dieta a cada turno','Fazer HGT de 4/4 h ou conforme protocolo durante o jejum; comunicar HGT abaixo de 70 mg/dL'];
+   if(n>=3)out.push({p:1,c:'00343',t:RLT('Ingestão nutricional inadequada (00343)',['jejum prolongado'],[`jejum há ${n} dias`]),iv:['Comunicar à equipe e à nutrição o jejum há '+n+' dias para avaliar via alternativa (enteral ou parenteral)',...iv]});
+   else out.push({p:1,c:'00409',t:RLT('Risco de ingestão nutricional inadequada (00409)',f),iv})}}
+ // glicemia: sem diagnóstico atual que sirva ao paciente sedado (00179 virou autogestão, 00489); entram prescrições
+ {const hg=C.hgt.filter(x=>x>=20);const gl=RL.lv(String(E.lab||''),/(?:^|[^a-zà-ú])(?:glicemia|glicose|glic)\s*(?:s[eé]rica)?\s*[:=]?\s*(\d{2,3})/i);if(gl!=null)hg.push(gl);
+  const ins=/insulina[^;\n|]{0,40}(?:ui\/h|u\/h|\bbic\b|bomba|ml\/h|cont[ií]nua)/i.test([A,(E.outros||[]).map(x=>x.n).join('; '),...((typeof G!=='undefined'&&G.bi)||[]).map(b=>b.d+' '+(b.dose||''))].join('\n'));
+  const lo=hg.some(x=>x<70),hi=hg.some(x=>x>180);const iv=[];
+  if(ins)iv.push('Insulina em bomba: HGT de 1/1 h (ou conforme protocolo) e ajuste da vazão pela tabela prescrita; via exclusiva identificada; comunicar HGT abaixo de 70 ou acima de 180 mg/dL');
+  if(lo)iv.push(ins?'Na hipoglicemia: suspender a insulina, corrigir conforme o protocolo prescrito e repetir o HGT em 15 min':'Na hipoglicemia: corrigir conforme o protocolo prescrito, repetir o HGT em 15 min e comunicar');
+  const jjOn=/\bjejum\b(?!\s*[:=]?\s*n[aã]o)|dieta (?:zero|suspensa|pausada)/i.test(String(E.dieta||''));if(!ins&&!jjOn&&(lo||hi))iv.push(`HGT conforme protocolo; comunicar abaixo de 70 ou acima de 180 mg/dL (houve ${lo?'hipoglicemia':'hiperglicemia'})`);
+  if(iv.length)out.push({c:'',t:'',g:1,iv})}
  // uma linha por código
  const seen=new Set();return {C,R:out.filter(r=>{if(!r.c)return true;if(seen.has(r.c))return false;seen.add(r.c);return true})}}
 // ---------- Diagnósticos de enfermagem automáticos na evolução (por regras, sem o Claude) ----------
@@ -1096,8 +1113,9 @@ function evAutoDx(silent){if(!E)return false;const cur=String(E.dx||'').trim();
  if(E.dxMode==='manual'||(E.dxMode===undefined&&cur))return false;if(cur&&cur!==String(E.dxAuto||'').trim())return false;
  let R;try{R=rlRules().R}catch{return false}
  const QD=[];for(const s of evMotQ(E))for(const d of evQDx(s,evMotLine(s)))if(!QD.some(z=>z.c===d.c))QD.push(d);
- const RD=R.filter(r=>r.c);const qc=new Set(QD.map(d=>d.c));const pick=[],seen=new Set();const add=(c,t)=>{if(pick.length<5&&!seen.has(c)){seen.add(c);pick.push(t)}};
+ const RD=R.filter(r=>r.c);const qc=new Set(QD.map(d=>d.c));const pick=[],seen=new Set();const add=(c,t)=>{const cs=[c,...(String(t).match(/\((\d{5})\)/g)||[]).map(x=>x.slice(1,6))];if(pick.length<5&&!cs.some(x=>seen.has(x))){cs.forEach(x=>seen.add(x));pick.push(t)}};
  for(const r of RD)if(/evidenciado por/.test(r.t))add(r.c,r.t);
+ for(const r of RD)if(r.p)add(r.c,r.t);
  for(const r of RD)if(qc.has(r.c))add(r.c,r.t);
  for(const d of QD)add(d.c,d.t);
  for(const r of RD)add(r.c,r.t);
@@ -1110,7 +1128,8 @@ function evIvWant(){let R=[];try{R=rlRules().R}catch{}const Q=evMotQ(E);const ou
  for(const c of codes){let k=0;const add=x=>{const t=cl(x);if(t&&!out.some(o=>evNorm(o)===evNorm(t))){out.push(t);k++}};
   for(const r of R)if(r.c===c)for(const i of (r.iv||[]))if(k<2)add(i);
   for(const s of Q){const row=s.rows.find(r=>!r.pill&&r.d.includes('('+c+')'));if(row)for(const x of (row.p||[]))if(k<3)add(x)}}
- return out.slice(0,12)}
+ const gen=[];for(const r of R)if(!r.c&&Array.isArray(r.iv))for(const x of r.iv.slice(0,2)){const t=cl(x);if(t&&!gen.some(o=>evNorm(o)===evNorm(t))&&!out.some(o=>evNorm(o)===evNorm(t)))gen.push(t)}
+ return [...gen,...out].slice(0,12)}
 function evAutoIv(silent){if(!E||E.ivMode==='manual')return false;const prev=Array.isArray(E.ivAuto)?E.ivAuto:[];const ls=String(E.iv||'').split('\n');const base=ls.filter(l=>!prev.includes(l.trim()));
  const bn=base.map(evNorm);const want=evIvWant().filter(x=>!bn.includes(evNorm(x)));
  let at=base.findIndex(l=>/segue aos cuidados/i.test(l));if(at<0)at=base.length;const nl=base.slice();nl.splice(at,0,...want);const t=nl.join('\n');
@@ -3120,7 +3139,7 @@ ${evPlantHTML()}
 ${evFechHTML()}
 <div class="acts"><button id="ev-ex" class="btn sec" type="button">Ver um exemplo (caso fictício)</button></div>
 ${evBackupHTML()}
-<small class="gsub">Versão do app: 29/12/2026 11:33</small>
+<small class="gsub">Versão do app: 29/12/2026 16:50</small>
 </div></section>`;
  document.getElementById('ev-pts').addEventListener('click',e=>{const md=e.target.closest('[data-pmode]');if(md){UI.pmode=md.dataset.pmode;EVMEDIT=false;EVMSEL=null;try{EVST&&EVST.setItem(UIK,JSON.stringify(UI))}catch{}renderPlantao();return}
   if(e.target.closest('#ev-mapedit')){if(EVMEDIT){EVMEDIT=false;EVMSEL=null;renderPlantao();return}EVMEDIT=true;EVMSEL=null;renderPlantao();return}
