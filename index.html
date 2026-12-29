@@ -908,9 +908,9 @@ function sbAuto(){const A={};const V=G.dv.filter(x=>!dvOut(x)&&!x.ev);
  if(A.dieta&&B.filter(b=>biCat(b)==='dieta').some(b=>!/paus|suspen|zero|desligad/i.test(b.dose||'')))A.jejum='Não';
  for(const k of ['cpot','evaruci']){const t=scTxt(k);if(t)A[k]=t}
  {const r=scTxt('rass');const m=/^[−+-]?\d+/.exec(r||'');if(m)A.rass='RASS '+m[0].replace('−','-')}
- const AB=G.ab.filter(x=>(x.d||'').trim()&&!abOut(x));if(AB.length)A.atb=sjoin(AB.map(x=>[x.d.trim(),dUse(x.di)].filter(Boolean).join(' ')));
+ const AB=G.ab.filter(x=>(x.d||'').trim()&&!abOut(x)&&!x.ev);if(AB.length)A.atb=sjoin(AB.map(x=>[x.d.trim(),dUse(x.di)].filter(Boolean).join(' ')));
  if(G.lpp&&G.lpp.L&&G.lpp.L.length)A.lpp=G.lpp.L.map(lpShort).join('; ');
- const C=G.cu.filter(c=>(c.m||'').trim()||(c.r||'').trim()||c.dt);
+ const C=G.cu.filter(c=>!c.ev&&((c.m||'').trim()||(c.r||'').trim()||c.dt));
  if(C.length){const pend=c=>!(c.r||'').trim()||/aguard|parcial|andamento|pendente|em curso/i.test(c.r);const nm=c=>((c.m||'').trim()||'Cultura')+(c.dt?' '+fdt(c.dt):'');
   const L=C.filter(c=>!pend(c)),P=C.filter(pend);
   const B=[];if(L.length)B.push('Culturas liberadas:',...L.map(c=>`• ${nm(c)}: ${c.r.trim()}`));
@@ -1166,7 +1166,7 @@ function evToSb(p){let x;try{x=p||E}catch{return {}}if(!x)return {};const A={};c
  {const pz=/\bpeso\b[^\d\n]{0,14}(\d{2,3}(?:[.,]\d)?)\s*(?:kg)?/i.exec(big)||/\b(\d{2,3}(?:[.,]\d)?)\s*kg\b(?!\s*\/)/i.exec(big);if(pz)A.peso=pz[1].replace('.',',')+' kg'}
  if(A._vmx){A.efp=[A.efp,A._vmx].filter(Boolean).join('; ')}delete A._vmx;
  return A}
-function sbVal(k,A){if(k in G.sbEd)return G.sbEd[k];const c=(G.sbCl&&G.sbCl[k])||'';const V=A._ev||{};
+function sbVal(k,A){if(k in G.sbEd)return G.sbEd[k];const c=(G.sbCl&&G.sbCl[k])||'';const V=A._ev||{};if(SBMERGE.includes(k)&&A[k]&&V[k])return sbMerge(A[k],V[k]);
  if(k==='rass'&&A.rass){const g=/(ECG|Glasgow|GCS)[^;/]*/i.exec(c||V.rass||'');return g?A.rass+' / '+g[0].trim():A.rass}
  if(k==='vent')return c||A.ventDv||V.ventDv||'';
  return A[k]||c||V[k]||''}
@@ -1233,14 +1233,40 @@ const biNm=b=>[String(b.d||'').trim(),String(b.dose||'').trim()].filter(Boolean)
 function biPullEv(){if(!E||!E.med||!Array.isArray(G.bi))return 0;let ch=0;E.gs=E.gs||{};
  for(const [k,c] of BIK){const items=biItems(E.med[k]);const keep=new Set();
   for(const it of items){const dn=biDrug(it);let r=G.bi.find(b=>b.ev&&b.evk===k&&evNorm(biNm(b))===evNorm(it))||G.bi.find(b=>b.ev&&b.evk===k&&!keep.has(b)&&biDrug(b.d)===dn);
-   if(!r&&G.bi.some(b=>!b.ev&&biDrug(b.d)===dn))continue;
+   {const o=G.bi.find(b=>!b.ev&&biDrug(b.d)===dn);if(!r&&o){const s=biSplit(it);if(!String(o.dose||'').trim()&&s.dose){o.dose=s.dose;ch++}continue}}
    if(!r){const s=biSplit(it);r={d:s.d,dose:s.dose,c,ev:1,evk:k};G.bi.push(r);ch++}else if(evNorm(biNm(r))!==evNorm(it)){const s=biSplit(it);r.d=s.d;r.dose=s.dose;ch++}keep.add(r)}
   for(let i=G.bi.length-1;i>=0;i--){const b=G.bi[i];if(b.ev&&b.evk===k&&!keep.has(b)){G.bi.splice(i,1);ch++}}
   if(items.length)E.gs['med.'+k]=E.med[k]}
  return ch}
 function hmaPullEv(){if(!E)return 0;const h=String(E.hma||'').trim();E.gs=E.gs||{};if(!h)return 0;const g=String(G.hma||'').trim();
  if(g===h){E.gs.hma=h;return 0}if(!g||g===String(E.gs.hma||'').trim()){G.hma=h;E.gs.hma=h;return 1}return 0}
-function evPullAll(){let n=0;try{n+=dvPullEv()}catch{}try{n+=biPullEv()}catch{}try{n+=hmaPullEv()}catch{}return n}
+// Evolução <-> SBAR: antibióticos e culturas
+function abPullEv(){if(!E||!Array.isArray(E.atb)||!Array.isArray(G.ab))return 0;let ch=0;const ids=new Set();
+ for(const e of E.atb){if(!String(e.n||'').trim())continue;if(!e.id){e.id=dvRid();ch++}ids.add(e.id);const dn=biDrug(e.n);
+  let r=G.ab.find(x=>x.eid===e.id);if(!r){r=G.ab.find(x=>!x.eid&&biDrug(x.d)===dn);if(r){r.eid=e.id;ch++}}
+  if(!r){G.ab.push({d:String(e.n).trim(),di:e.d||'',df:'',t:e.t||'',eid:e.id,ev:1});ch++}
+  else if(r.ev){if(r.d!==String(e.n).trim()||(r.di||'')!==(e.d||'')||(r.t||'')!==(e.t||'')){r.d=String(e.n).trim();r.di=e.d||'';r.t=e.t||'';ch++}}
+  else{if(!r.di&&e.d){r.di=e.d;ch++}}}
+ for(let i=G.ab.length-1;i>=0;i--){const r=G.ab[i];if(r.ev&&r.eid&&G.ab.some((o,j)=>o!==r&&o.eid===r.eid&&(!o.ev||j<i))){G.ab.splice(i,1);ch++;continue}if(!r.eid||ids.has(r.eid))continue;if(r.ev||!r.df){G.ab.splice(i,1)}else delete r.eid;ch++}return ch}
+function abPushEv(T){let ch=0;T.atb=T.atb||[];
+ for(const r of G.ab.filter(x=>(x.d||'').trim())){const out=abOut(r);let e=r.eid&&T.atb.find(x=>x.id===r.eid);
+  if(!e&&!out){e=T.atb.find(x=>String(x.n||'').trim()&&biDrug(x.n)===biDrug(r.d));if(e){if(!e.id)e.id=dvRid();r.eid=e.id;ch++}}
+  const tot=r.di&&r.df?evDays(r.di,r.df):null;
+  if(out){if(e&&!r.ev){T.atb.splice(T.atb.indexOf(e),1);ch++}continue}
+  if(!e){e={n:r.d.trim(),d:r.di||'',t:tot&&tot>0?String(tot):(r.t||''),id:dvRid(),sb:1};T.atb.push(e);r.eid=e.id;ch++;continue}
+  if(r.ev)continue;if(!(e.sb||r.own)){if(!e.d&&r.di){e.d=r.di;ch++}if(!e.t&&tot>0){e.t=String(tot);ch++}if(evNorm(e.n).includes(evNorm(r.d))){r.d=String(e.n).trim();r.di=r.di||e.d||'';r.t=e.t||'';r.ev=1}continue}
+  const nn=r.d.trim(),tt=tot&&tot>0?String(tot):(r.t||e.t||'');if(e.n!==nn){e.n=nn;ch++}if((e.d||'')!==(r.di||'')&&r.di){e.d=r.di;ch++}if((e.t||'')!==tt){e.t=tt;ch++}}
+ for(let i=T.atb.length-1;i>=0;i--){const e=T.atb[i];if(e.sb&&!G.ab.some(r=>r.eid===e.id&&!abOut(r))){T.atb.splice(i,1);ch++}}
+ T.gl=T.gl||{};T.gl.atb=[];return ch}
+const cuLine=k=>`${(k.m||'').trim()||'Cultura'}${k.dt?' ('+fdt(k.dt)+')':''}: ${(k.r||'').trim()||'Em aguardo'}`;
+function cuPullEv(){if(!E||!Array.isArray(G.cu))return 0;let ch=0;const L=String(E.cult||'').split('\n').map(l=>l.replace(/^[-•]\s*/,'').trim()).filter(l=>l&&!/^(?:n[aã]o|sem|nenhuma?|-)\.?$/i.test(l)&&!/^culturas? (?:liberadas|em aguardo)\s*:?\s*$/i.test(l));const keep=new Set();
+ for(const l of L){const k=evNorm(l);let r=G.cu.find(x=>(x.ev&&evNorm(x.src||'')===k)||(!x.ev&&evNorm(cuLine(x))===k));if(r){keep.add(r);continue}
+  const m=/^(.*?)(?:\s*\((\d{1,2}\/\d{1,2}(?:\/\d{2,4})?)\))?\s*:\s*(.*)$/.exec(l);r=m?{m:m[1].trim(),dt:evISO(m[2]||'',E.dia)||'',r:/^em aguardo$/i.test(m[3].trim())?'':m[3].trim(),ev:1,src:l}:{m:l,dt:'',r:'',ev:1,src:l};G.cu.push(r);keep.add(r);ch++}
+ for(let i=G.cu.length-1;i>=0;i--){const r=G.cu[i];if(r.ev&&!keep.has(r)){G.cu.splice(i,1);ch++}}return ch}
+function cuPushSrc(T){let ch=0;for(const r of G.cu){if(r.ev||!r.src)continue;const nl=cuLine(r);if(evNorm(nl)===evNorm(r.src))continue;const ls=String(T.cult||'').split('\n');const i=ls.findIndex(l=>evNorm(l.replace(/^[-•]\s*/,''))===evNorm(r.src));if(i>=0){ls[i]=nl;T.cult=ls.join('\n');ch++}r.src=nl}return ch}
+const SBMERGE=['atb','med','cult','dva','sed','analg','cvc','dreno'];
+function sbMerge(a,v){a=String(a||'').trim();v=String(v||'').trim();if(!a)return v;if(!v)return a;const sp=s=>s.split(/\s*(?:;|\n|\s\+\s)\s*/).map(x=>x.trim()).filter(Boolean);const A=sp(a);const key=s=>biDrug(s);const ks=new Set(A.map(key));const add=sp(v).filter(x=>!ks.has(key(x)));return add.length?a+'; '+add.join('; '):a}
+function evPullAll(){let n=0;try{n+=dvPullEv()}catch{}try{n+=biPullEv()}catch{}try{n+=hmaPullEv()}catch{}try{n+=abPullEv()}catch{}try{n+=cuPullEv()}catch{}return n}
 // Arruma leitos já guardados com o mesmo dispositivo duas vezes (sem perder dado)
 function dvFixOne(o,gen){if(!o||!Array.isArray(o.disp))return 0;let ch=0;const gl=(o.gl&&o.gl.disp)||[];const rows=gen&&Array.isArray(gen.dv)?gen.dv:[];
  for(const e of o.disp)if(!e.id&&!e.sb&&gl.includes(evNorm(e.n))){e.sb=1;ch++}
@@ -1457,9 +1483,9 @@ function bindSbar(){const el=document.getElementById('g-sbar');if(!el)return;
  el.addEventListener('click',e=>{const t=e.target;if(t.id==='g-prevuse'){if(E.genPrev&&E.genPrev.inter){G.sbEd.inter=E.genPrev.inter}E.genPrev=null;evGenStore(true);evSave();renderSbar();return}if(t.id==='g-prevok'){E.genPrev=null;evSave();renderSbar();return}if(t.id==='g-vsbar')sbvOpen();else if(t.id==='g-csbar')copyText(sbarText(),'SBAR copiado.').then(()=>{const m=document.getElementById('g-sbmsg');if(m)m.textContent=document.getElementById('g-st').textContent});else if(t.id==='g-sbre'){G.sbEd={};renderSbar()}else if(t.id==='g-psbar')sbarPdfSave();else if(t.id==='g-sbfill')sbFill()})}
 // ---------- dispositivos, bombas de infusão e culturas ----------
 const dvRow=(x,i)=>`<div class="dvr" data-i="${i}"><label>Dispositivo<select data-f="t">${DVT.map(t=>`<option${t===x.t?' selected':''}>${t}</option>`).join('')}</select></label><label>Local<input data-f="loc" value="${esc(x.loc||'')}" placeholder="${x.t==='Outro'?'Qual e local':'Ex.: jugular D'}"></label><label>Inserção<input type="date" data-f="di" value="${esc(x.di||'')}"></label><label>Retirada<input type="date" data-f="dr" value="${esc(x.dr||'')}"></label><span class="dvd">${dUse(x.di,x.dr)}</span>${x.eid?'<small class="dvev">também na Evolução</small>':''}<button type="button" class="dvx" data-del aria-label="Remover dispositivo">×</button></div>`;
-const biRow=(b,i)=>`<div class="dvr" data-i="${i}"><label>Droga<input data-f="d" list="dl-dr" value="${esc(b.d||'')}" placeholder="Ex.: Noradrenalina"></label><label>Dose ou vazão<input data-f="dose" value="${esc(b.dose||'')}" placeholder="Ex.: 0,2 mcg/kg/min"></label><label>Entra no SBAR em<select data-f="c">${BIC.map(([v,t])=>`<option value="${v}"${(b.c||'auto')===v?' selected':''}>${t}</option>`).join('')}</select></label><span class="dvd">${(b.c||'auto')==='auto'&&(b.d||'').trim()?BICL[biCat(b)]:''}</span><button type="button" class="dvx" data-del aria-label="Remover bomba">×</button></div>`;
-const cuRow=(c,i)=>`<div class="dvr" data-i="${i}"><label>Material<input data-f="m" list="dl-cu" value="${esc(c.m||'')}" placeholder="Ex.: Hemocultura"></label><label>Coleta<input type="date" data-f="dt" value="${esc(c.dt||'')}"></label><label class="w">Resultado<input data-f="r" value="${esc(c.r||'')}" placeholder="Aguardando, negativa ou germe e sensibilidade"></label><button type="button" class="dvx" data-del aria-label="Remover cultura">×</button></div>`;
-const abRow=(x,i)=>`<div class="dvr" data-i="${i}"><label class="w">Antibiótico ou antifúngico<input data-f="d" list="dl-ab" value="${esc(x.d||'')}" placeholder="Ex.: Meropenem"></label><label>Início<input type="date" data-f="di" value="${esc(x.di||'')}"></label><label>Fim (se terminou)<input type="date" data-f="df" value="${esc(x.df||'')}"></label><span class="dvd">${dUse(x.di,x.df)}</span><button type="button" class="dvx" data-del aria-label="Remover antibiótico">×</button></div>`;
+const biRow=(b,i)=>`<div class="dvr" data-i="${i}"><label>Droga<input data-f="d" list="dl-dr" value="${esc(b.d||'')}" placeholder="Ex.: Noradrenalina"></label><label>Dose ou vazão<input data-f="dose" value="${esc(b.dose||'')}" placeholder="Ex.: 0,2 mcg/kg/min"></label><label>Entra no SBAR em<select data-f="c">${BIC.map(([v,t])=>`<option value="${v}"${(b.c||'auto')===v?' selected':''}>${t}</option>`).join('')}</select></label><span class="dvd">${(b.c||'auto')==='auto'&&(b.d||'').trim()?BICL[biCat(b)]:''}</span>${b.ev?'<small class="dvev">também na Evolução</small>':''}<button type="button" class="dvx" data-del aria-label="Remover bomba">×</button></div>`;
+const cuRow=(c,i)=>`<div class="dvr" data-i="${i}"><label>Material<input data-f="m" list="dl-cu" value="${esc(c.m||'')}" placeholder="Ex.: Hemocultura"></label><label>Coleta<input type="date" data-f="dt" value="${esc(c.dt||'')}"></label><label class="w">Resultado<input data-f="r" value="${esc(c.r||'')}" placeholder="Aguardando, negativa ou germe e sensibilidade"></label>${c.ev||c.src?'<small class="dvev">também na Evolução</small>':''}<button type="button" class="dvx" data-del aria-label="Remover cultura">×</button></div>`;
+const abRow=(x,i)=>`<div class="dvr" data-i="${i}"><label class="w">Antibiótico ou antifúngico<input data-f="d" list="dl-ab" value="${esc(x.d||'')}" placeholder="Ex.: Meropenem"></label><label>Início<input type="date" data-f="di" value="${esc(x.di||'')}"></label><label>Fim (se terminou)<input type="date" data-f="df" value="${esc(x.df||'')}"></label><span class="dvd">${dUse(x.di,x.df)}</span>${x.ev||x.eid?'<small class="dvev">também na Evolução</small>':''}<button type="button" class="dvx" data-del aria-label="Remover antibiótico">×</button></div>`;
 const DVL={dv:[dvRow,()=>({t:'CICC',loc:'',di:'',dr:''})],bi:[biRow,()=>({d:'',dose:'',c:'auto'})],ab:[abRow,()=>({d:'',di:'',df:''})],cu:[cuRow,()=>({m:'',dt:'',r:''})]};
 function updSteps(){const set=(k,t)=>{const e=document.getElementById('stc-'+k);if(e){e.textContent=t;e.hidden=!t}};
  const f2=['hma','sv','sv24','lab','ef'].filter(k=>(G[k]||'').trim()).length;set('s2',f2?`${f2} de 5`:'');
@@ -1470,11 +1496,13 @@ function updSteps(){const set=(k,t)=>{const e=document.getElementById('stc-'+k);
 let stT=0;const schedSteps=()=>{clearTimeout(stT);stT=setTimeout(updSteps,200)};
 function renderList(k){const el=document.getElementById('g-'+k);if(!el)return;const [row]=DVL[k];el.innerHTML=G[k].map(row).join('')||'<p class="note dve">Nenhum ainda.</p>';const n=document.getElementById('gn-'+k);if(n)n.textContent=G[k].length?String(G[k].length):''}
 function bindLists(){for(const k of Object.keys(DVL)){const el=document.getElementById('g-'+k);if(!el)continue;
- const upd=e=>{const t=e.target,f=t.dataset&&t.dataset.f;const r=t.closest('.dvr');if(!f||!r)return;const x=G[k][+r.dataset.i];if(!x)return;x[f]=t.value;if(k==='dv'||k==='bi')delete x.ev;
+ const upd=e=>{const t=e.target,f=t.dataset&&t.dataset.f;const r=t.closest('.dvr');if(!f||!r)return;const x=G[k][+r.dataset.i];if(!x)return;x[f]=t.value;if(['dv','bi','ab','cu'].includes(k)){if(x.ev)x.own=1;delete x.ev}
   const d=r.querySelector('.dvd');if(d){if(k==='dv')d.textContent=dUse(x.di,x.dr);if(k==='ab')d.textContent=dUse(x.di,x.df);if(k==='bi')d.textContent=(x.c||'auto')==='auto'&&(x.d||'').trim()?BICL[biCat(x)]:''}
   if(k==='dv'&&f==='t'){const l=r.querySelector('[data-f="loc"]');if(l)l.placeholder=x.t==='Outro'?'Qual e local':'Ex.: jugular D'}schedSbar()};
  el.addEventListener('input',upd);el.addEventListener('change',upd);
  el.addEventListener('click',e=>{if(!e.target.closest('[data-del]'))return;const r=e.target.closest('.dvr');const gone=G[k].splice(+r.dataset.i,1)[0];if(k==='bi'&&gone&&gone.ev&&gone.evk&&E&&E.med){const its=biItems(E.med[gone.evk]).filter(s=>evNorm(s)!==evNorm(biNm(gone)));E.med[gone.evk]=its.length?its.join(' + '):'Não';E.gs=E.gs||{};E.gs['med.'+gone.evk]=E.med[gone.evk];try{evSave()}catch{}}
+ if(k==='ab'&&gone&&gone.eid&&E&&Array.isArray(E.atb)){const j=E.atb.findIndex(x=>x.id===gone.eid);if(j>=0){E.atb.splice(j,1);try{evSave()}catch{}}}
+ if(k==='cu'&&gone&&gone.src&&E){const ls=String(E.cult||'').split('\n');const j=ls.findIndex(l=>evNorm(l.replace(/^[-•]\s*/,''))===evNorm(gone.src));if(j>=0){ls.splice(j,1);E.cult=ls.join('\n');try{evSave()}catch{}}}
  if(k==='dv'&&gone&&gone.eid&&E&&Array.isArray(E.disp)){const j=E.disp.findIndex(x=>x.id===gone.eid);if(j>=0){E.disp.splice(j,1);try{evSave()}catch{}}}renderList(k);schedSbar();updSteps()});
  document.getElementById('g-add-'+k).addEventListener('click',()=>{G[k].push(DVL[k][1]());renderList(k);const rs=el.querySelectorAll('.dvr');const last=rs[rs.length-1];const fi=last&&last.querySelector(k==='dv'?'[data-f="loc"]':'input');if(fi)fi.focus();schedSbar();updSteps()});
  renderList(k)}}
@@ -2571,11 +2599,11 @@ function evFromGen(){const P={};const L={disp:[],atb:[],jafez:[],outros:[],cult:
  if(G.lpp&&G.lpp.L&&G.lpp.L.length)P['o.les']=[P['o.les'],G.lpp.L.map(lpShort).join('; ')].filter(Boolean).join('; ');
  for(const x of G.dv.filter(x=>!dvOut(x)))L.disp.push({n:[x.t==='Outro'?'':x.t,x.loc].filter(Boolean).join(' ').trim()||x.t,d:x.di||''});
  const B=G.bi.filter(b=>(b.d||'').trim());const nm=b=>[b.d.trim(),(b.dose||'').trim()].filter(Boolean).join(' ');
- const cat={dva:[],analg:[],sed:[],bnm:[],med:[]};const own={};const dt=[];for(const b of B){const k=evBnm(b.d)?'bnm':biCat(b);if(k==='dieta'){dt.push(nm(b));continue}const kk=cat[k]?k:'med';if(kk==='med'&&b.ev)continue;cat[kk].push(nm(b));if(!b.ev)own[kk]=1}for(const k of ['dva','analg','sed','bnm'])if(!own[k])cat[k]=[];if(dt.length)P.dieta=dt.join(' + ');
+ const cat={dva:[],analg:[],sed:[],bnm:[],med:[]};const own={};const dt=[];for(const b of B){const k=evBnm(b.d)?'bnm':biCat(b);if(k==='dieta'){dt.push(nm(b));continue}const kk=cat[k]?k:'med';if(kk==='med'&&b.ev)continue;const dn=biDrug(b.d),txt=nm(b);const j=cat[kk].findIndex(z=>biDrug(z)===dn);if(j>=0){if(String(b.dose||'').trim()&&!b.ev)cat[kk][j]=txt}else cat[kk].push(txt);if(!b.ev)own[kk]=1}for(const k of ['dva','analg','sed','bnm'])if(!own[k])cat[k]=[];if(dt.length)P.dieta=dt.join(' + ');
  if(cat.dva.length)P['med.dva']=cat.dva.join(' + ');if(cat.analg.length)P['med.ana']=cat.analg.join(' + ');if(cat.sed.length)P['med.sed']=cat.sed.join(' + ');if(cat.bnm.length)P['med.bnm']=cat.bnm.join(' + ');
  for(const m of cat.med)L.outros.push({n:m,d:'',t:''});
- for(const x of G.ab.filter(x=>(x.d||'').trim())){const tot=x.di&&x.df?evDays(x.di,x.df):null;if(abOut(x))L.jafez.push(`${tot?`D${tot}/${tot} `:''}${x.d.trim()}${x.di?` (${fdt(x.di)} a ${fdt(x.df)})`:''}`);else L.atb.push({n:x.d.trim(),d:x.di||'',t:tot&&tot>0?String(tot):''})}
- for(const k of G.cu.filter(k=>(k.m||'').trim()||(k.r||'').trim()||k.dt))L.cult.push(`${(k.m||'').trim()||'Cultura'}${k.dt?' ('+fdt(k.dt)+')':''}: ${(k.r||'').trim()||'Em aguardo'}`);
+ for(const x of G.ab.filter(x=>(x.d||'').trim()&&!x.ev)){const tot=x.di&&x.df?evDays(x.di,x.df):null;if(abOut(x))L.jafez.push(`${tot?`D${tot}/${tot} `:''}${x.d.trim()}${x.di?` (${fdt(x.di)} a ${fdt(x.df)})`:''}`);else L.atb.push({n:x.d.trim(),d:x.di||'',t:tot&&tot>0?String(tot):''})}
+ for(const k of G.cu.filter(k=>!k.ev&&!k.src&&((k.m||'').trim()||(k.r||'').trim()||k.dt)))L.cult.push(`${(k.m||'').trim()||'Cultura'}${k.dt?' ('+fdt(k.dt)+')':''}: ${(k.r||'').trim()||'Em aguardo'}`);
  if(G.res){for(const d of G.res.diagnosticos||[]){const it=IDX[d.id];if(!it)continue;const t=clean(it.r.d).replace(/[†*]/g,'').trim();const rel=d.rel||d.risco;L.dx.push(`${t}${rel?', relacionado a '+rel.replace(/[;.]\s*$/,''):''}${d.ev?', evidenciado por '+d.ev.replace(/[;.]\s*$/,''):''}`)}
   for(const f of G.res.fora||[]){const rel=f.rel||f.risco;L.dx.push(`${f.t}${rel?', relacionado a '+rel.replace(/[;.]\s*$/,''):''}${f.ev?', evidenciado por '+f.ev.replace(/[;.]\s*$/,''):''}`)}}
  return {P,L}}
@@ -2587,8 +2615,8 @@ function evSync(){if(!sbHasData()&&!['vmodo','fio2','peep'].some(k=>String((G.sb
   if(!cur||cur===last||/^(?:n[aã]o|nega|sem|nenhum[a]?|-|—)\.?$/i.test(cur)){if(cur!==v){evSet(p,v);ch++}T.gs[p]=v;unpend(p)}
   else if(evNorm(cur)===evNorm(v)||evNorm(cur).includes(evNorm(v))){T.gs[p]=v;unpend(p)}
   else{const i=T.pend.findIndex(x=>x.p===p);if(i>=0)T.pend[i].v=v;else T.pend.push({p,v})}}
- ch+=dvPushEv(T);
- for(const k of ['atb','outros']){const prev=T.gl[k]||[],curN=L[k].map(x=>evNorm(x.n));const n0=T[k].length;
+ ch+=dvPushEv(T);ch+=abPushEv(T);ch+=cuPushSrc(T);
+ for(const k of ['outros']){const prev=T.gl[k]||[],curN=L[k].map(x=>evNorm(x.n));const n0=T[k].length;
   T[k]=T[k].filter(x=>!(prev.includes(evNorm(x.n))&&!curN.includes(evNorm(x.n))));if(T[k].length!==n0)ch++;
   for(const x of L[k]){const i=T[k].findIndex(y=>evNorm(y.n)===evNorm(x.n));if(i<0){T[k].push({n:x.n,d:x.d||'',t:x.t||''});ch++}else if(prev.includes(evNorm(x.n))){const y=T[k][i];if(x.d&&y.d!==x.d){y.d=x.d;ch++}if(x.t&&y.t!==x.t){y.t=x.t;ch++}}else{const y=T[k][i];if(!y.d&&x.d){y.d=x.d;ch++}if(!y.t&&x.t){y.t=x.t;ch++}}}
   T.gl[k]=curN}
@@ -3058,7 +3086,7 @@ ${evPlantHTML()}
 ${evFechHTML()}
 <div class="acts"><button id="ev-ex" class="btn sec" type="button">Ver um exemplo (caso fictício)</button></div>
 ${evBackupHTML()}
-<small class="gsub">Versão do app: 29/12/2026 09:14</small>
+<small class="gsub">Versão do app: 29/12/2026 11:23</small>
 </div></section>`;
  document.getElementById('ev-pts').addEventListener('click',e=>{const md=e.target.closest('[data-pmode]');if(md){UI.pmode=md.dataset.pmode;EVMEDIT=false;EVMSEL=null;try{EVST&&EVST.setItem(UIK,JSON.stringify(UI))}catch{}renderPlantao();return}
   if(e.target.closest('#ev-mapedit')){if(EVMEDIT){EVMEDIT=false;EVMSEL=null;renderPlantao();return}EVMEDIT=true;EVMSEL=null;renderPlantao();return}
