@@ -333,10 +333,10 @@ html.big body{zoom:1.14}
 .sbvedr textarea{flex:1;font:inherit;font-size:16px;padding:8px 10px;border:2px solid var(--noc);border-radius:10px;background:var(--card);color:var(--ink);resize:vertical;min-height:44px}
 .sbvsc{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:8px;background:light-dark(#e9ecf1,#0a0d12)}
 .sbvpg{position:relative;margin:0 auto;background-size:100% 100%;background-color:#fff;box-shadow:0 1px 6px rgba(0,0,0,.25);color:#000}
-.sbvf{position:absolute;box-sizing:border-box;font-family:Helvetica,Arial,sans-serif;font-size:calc(var(--fs)*var(--k)*1px);line-height:1.17;white-space:nowrap;overflow:hidden;padding:0 calc(2px*var(--k));display:flex;align-items:center;cursor:text;border-radius:2px;background:rgba(37,99,235,.06)}
+.sbvf{color:#111;position:absolute;box-sizing:border-box;font-family:Helvetica,Arial,sans-serif;font-size:calc(var(--fs)*var(--k)*1px);line-height:1.17;white-space:nowrap;overflow:hidden;padding:0 calc(2px*var(--k));display:flex;align-items:center;cursor:text;border-radius:2px;background:rgba(37,99,235,.06)}
 .sbvf.ml{white-space:pre-wrap;word-break:break-word;align-items:flex-start;padding-top:calc(2px*var(--k))}
 .sbvf.ck{justify-content:center;padding:0;cursor:pointer;line-height:1}
-.sbvf.b{font-weight:700}.sbvf.sta{color:#cc0d0d}.sbvf.sth{color:#1a1a1a}.sbvf.stg{color:#262626}
+.sbvf.b{font-weight:700}.sbvf.sta{color:#cc0d0d}.sbvf.stn{color:#000}.sbvf.sth{color:#1a1a1a}.sbvf.stg{color:#262626}
 .sbvf.st{background:none}.sbvf.ed{outline:1px dashed #2563eb}.sbvf.sel,.sbvf:focus-visible{outline:2px solid #2563eb;background:rgba(37,99,235,.14);z-index:2}
 @media (hover:hover){.sbvf:hover{background:rgba(37,99,235,.14)}}
 
@@ -1166,7 +1166,7 @@ function evToSb(p){let x;try{x=p||E}catch{return {}}if(!x)return {};const A={};c
  {const pz=/\bpeso\b[^\d\n]{0,14}(\d{2,3}(?:[.,]\d)?)\s*(?:kg)?/i.exec(big)||/\b(\d{2,3}(?:[.,]\d)?)\s*kg\b(?!\s*\/)/i.exec(big);if(pz)A.peso=pz[1].replace('.',',')+' kg'}
  if(A._vmx){A.efp=[A.efp,A._vmx].filter(Boolean).join('; ')}delete A._vmx;
  return A}
-function sbVal(k,A){if(k in G.sbEd)return G.sbEd[k];const c=(G.sbCl&&G.sbCl[k])||'';const V=A._ev||{};if(SBMERGE.includes(k)&&A[k]&&V[k])return sbMerge(A[k],V[k]);
+function sbVal(k,A){if(k in G.sbEd)return G.sbEd[k];const c=(G.sbCl&&G.sbCl[k])||'';const V=A._ev||{};if(k==='cult'){const it=cuDedup([...cuItems(A.cult),...cuItems(V.cult),...(A.cult||V.cult?[]:cuItems(c))]);return it.length?cuFormat(it):''}if(SBMERGE.includes(k)&&A[k]&&V[k])return sbMerge(A[k],V[k]);
  if(k==='rass'&&A.rass){const g=/(ECG|Glasgow|GCS)[^;/]*/i.exec(c||V.rass||'');return g?A.rass+' / '+g[0].trim():A.rass}
  if(k==='vent')return c||A.ventDv||V.ventDv||'';
  return A[k]||c||V[k]||''}
@@ -1258,12 +1258,44 @@ function abPushEv(T){let ch=0;T.atb=T.atb||[];
   const nn=r.d.trim(),tt=tot&&tot>0?String(tot):(r.t||e.t||'');if(e.n!==nn){e.n=nn;ch++}if((e.d||'')!==(r.di||'')&&r.di){e.d=r.di;ch++}if((e.t||'')!==tt){e.t=tt;ch++}}
  for(let i=T.atb.length-1;i>=0;i--){const e=T.atb[i];if(e.sb&&!G.ab.some(r=>r.eid===e.id&&!abOut(r))){T.atb.splice(i,1);ch++}}
  T.gl=T.gl||{};T.gl.atb=[];return ch}
+// Culturas: cada uma uma vez só (material + data), com siglas
+const CUMAT=[['Hemocultura',/^(?:hmc|hc|hemo(?:cultura)?s?|hemoc)\b/i],['Urocultura',/^(?:uro(?:cultura)?|urc|uc|eas e uro)\b/i],['Aspirado traqueal',/^(?:ast|atq|asp(?:irado)?\.? ?traq(?:ueal)?|aspirado traqueal|secre[cç][aã]o traqueal|cultura de secre[cç][aã]o traqueal)\b/i],
+ ['Lavado broncoalveolar',/^(?:lba|bal|mini-?bal|lavado broncoalveolar)\b/i],['Ponta de cateter',/^(?:ponta de cateter|ponta de cvc|ponta de cicc|pc)\b/i],['Líquor',/^(?:lcr|l[ií]quor)\b/i],['Swab retal',/^(?:swab retal|swab de vigil[aâ]ncia|vigil[aâ]ncia)\b/i],
+ ['Líquido pleural',/^l[ií]quido pleural\b/i],['Líquido ascítico',/^l[ií]quido asc[ií]tico\b/i],['Coprocultura',/^copro(?:cultura)?\b/i],['Cultura de ferida',/^(?:cultura de )?ferida\b/i],['Escarro',/^escarro\b/i]];
+const cuMat=m=>{m=String(m||'').trim().replace(/^[•\-*]\s*/,'');for(const [n,r] of CUMAT)if(r.test(m))return n;return m?m[0].toUpperCase()+m.slice(1):'Cultura'};
+const cuPendR=r=>!String(r||'').trim()||/^(?:em )?aguard|parcial|andamento|pendente|em curso/i.test(String(r).trim());
+function cuItems(text,base){const out=[];const D=/\b(\d{1,2}\/\d{1,2}(?:\/\d{2,4})?)\b/;
+ for(let line of String(text||'').split('\n')){line=line.trim().replace(/^[•\-*]\s*/,'');if(!line||/^culturas?\b[^:]*:\s*$/i.test(line)||/^(?:n[aã]o|sem|nenhuma?|-)\.?$/i.test(line))continue;
+  let dt0='';const lead=/^(\d{1,2}\/\d{1,2}(?:\/\d{2,4})?)\s*[-–:]?\s+/.exec(line);if(lead){dt0=lead[1];line=line.slice(lead[0].length)}
+  for(let part of line.split(/\s*;\s*/)){part=part.trim().replace(/[.;]$/,'');if(!part)continue;let m='',r='',dt=dt0;
+   const c=part.indexOf(':');const known=s=>CUMAT.some(([,re])=>re.test(s.trim()));if(c<=0&&out.length&&out[out.length-1].line===line&&!known(part.replace(D,'').trim())&&!/\(/.test(part)){out[out.length-1].r=[out[out.length-1].r,part].filter(Boolean).join('; ');continue}if(c>0){m=part.slice(0,c).trim();r=part.slice(c+1).trim()}else{const pm=/^(.*\S)\s*\(([^()]*)\)\s*$/.exec(part);if(pm&&!D.test(pm[2])){m=pm[1];r=pm[2]}else m=part}
+   const dm=/\(?\s*(\d{1,2}\/\d{1,2}(?:\/\d{2,4})?)\s*\)?/.exec(m);if(dm){dt=dm[1];m=(m.slice(0,dm.index)+m.slice(dm.index+dm[0].length)).trim()}
+   if(!m&&!r)continue;const dd=dt?dt.split('/').slice(0,2).map(x=>x.padStart(2,'0')).join('/'):'';out.push({m:cuMat(m),dt:dd,r:/^(?:em )?aguardo$/i.test(r)?'':r,line})}}
+ return out.map(({line,...x})=>x)}
+const cuKey=x=>evNorm(x.m)+'|'+(x.dt||'');
+function cuDedup(list){const M=new Map();for(const x of list){const k=cuKey(x);const o=M.get(k);if(!o){M.set(k,Object.assign({},x));continue}if(cuPendR(o.r)&&!cuPendR(x.r))o.r=x.r;else if(!cuPendR(x.r)&&!cuPendR(o.r)&&x.r.length>o.r.length&&evNorm(x.r).includes(evNorm(o.r)))o.r=x.r}
+ for(const [k,x] of [...M])if(!x.dt){const same=[...M.values()].find(y=>y!==x&&y.dt&&evNorm(y.m)===evNorm(x.m));if(same){if(cuPendR(same.r)&&!cuPendR(x.r))same.r=x.r;M.delete(k)}}return [...M.values()]}
+function cuFormat(list){const L=list.filter(c=>!cuPendR(c.r)),P=list.filter(c=>cuPendR(c.r));const nm=c=>c.m+(c.dt?' '+c.dt:'');const B=[];
+ if(L.length)B.push('Culturas liberadas:',...L.map(c=>`• ${nm(c)}: ${c.r.trim()}`));if(P.length)B.push('Culturas em aguardo:',...P.map(c=>`• ${nm(c)}${(c.r||'').trim()&&!/^aguard/i.test(c.r.trim())?' ('+c.r.trim()+')':''}`));return B.join('\n')}
+function cuFixText(t){const ls=String(t||'').split('\n');const keep=[];const seen=new Map();let ch=0;
+ for(const l of ls){if(!l.trim()){continue}const it=cuItems(l);if(!it.length){keep.push(l);continue}
+  const cov=it.every(x=>{const o=seen.get(cuKey(x));return o&&(!cuPendR(o.r)||cuPendR(x.r))});
+  if(cov){ch++;continue}
+  if(it.length===1){const x=it[0];const o=seen.get(cuKey(x));if(o&&o.single&&cuPendR(o.r)&&!cuPendR(x.r)){keep.splice(keep.indexOf(o.line),1);ch++}}
+  keep.push(l);for(const x of it){const k=cuKey(x),o=seen.get(k);if(!o||(cuPendR(o.r)&&!cuPendR(x.r)))seen.set(k,{r:x.r,single:it.length===1,line:l})}}
+ return {t:keep.join('\n'),ch}}
 const cuLine=k=>`${(k.m||'').trim()||'Cultura'}${k.dt?' ('+fdt(k.dt)+')':''}: ${(k.r||'').trim()||'Em aguardo'}`;
-function cuPullEv(){if(!E||!Array.isArray(G.cu))return 0;let ch=0;const L=String(E.cult||'').split('\n').map(l=>l.replace(/^[-•]\s*/,'').trim()).filter(l=>l&&!/^(?:n[aã]o|sem|nenhuma?|-)\.?$/i.test(l)&&!/^culturas? (?:liberadas|em aguardo)\s*:?\s*$/i.test(l));const keep=new Set();
- for(const l of L){const k=evNorm(l);let r=G.cu.find(x=>(x.ev&&evNorm(x.src||'')===k)||(!x.ev&&evNorm(cuLine(x))===k));if(r){keep.add(r);continue}
-  const m=/^(.*?)(?:\s*\((\d{1,2}\/\d{1,2}(?:\/\d{2,4})?)\))?\s*:\s*(.*)$/.exec(l);r=m?{m:m[1].trim(),dt:evISO(m[2]||'',E.dia)||'',r:/^em aguardo$/i.test(m[3].trim())?'':m[3].trim(),ev:1,src:l}:{m:l,dt:'',r:'',ev:1,src:l};G.cu.push(r);keep.add(r);ch++}
- for(let i=G.cu.length-1;i>=0;i--){const r=G.cu[i];if(r.ev&&!keep.has(r)){G.cu.splice(i,1);ch++}}return ch}
-function cuPushSrc(T){let ch=0;for(const r of G.cu){if(r.ev||!r.src)continue;const nl=cuLine(r);if(evNorm(nl)===evNorm(r.src))continue;const ls=String(T.cult||'').split('\n');const i=ls.findIndex(l=>evNorm(l.replace(/^[-•]\s*/,''))===evNorm(r.src));if(i>=0){ls[i]=nl;T.cult=ls.join('\n');ch++}r.src=nl}return ch}
+function cuPullEv(){if(!E||!Array.isArray(G.cu))return 0;let ch=0;const items=cuDedup(cuItems(E.cult));const keep=new Set();
+ for(const x of items){const k=cuKey(x);let r=G.cu.find(y=>cuKey({m:cuMat(y.m),dt:y.dt?fdt(y.dt):''})===k);
+  if(r){keep.add(r);if(r.ev&&(r.r||'')!==(x.r||'')){r.r=x.r;r.src=cuLine(r);ch++}else if(!r.ev&&!(r.r||'').trim()&&x.r){r.r=x.r;ch++}continue}
+  r={m:x.m,dt:x.dt?evISO(x.dt,E.dia)||'':'',r:x.r,ev:1};r.src=cuLine(r);G.cu.push(r);keep.add(r);ch++}
+ for(let i=G.cu.length-1;i>=0;i--){const r=G.cu[i];if(r.ev&&!keep.has(r)){G.cu.splice(i,1);ch++}}
+ const K=new Map();for(let i=G.cu.length-1;i>=0;i--){const r=G.cu[i];const k=cuKey({m:cuMat(r.m),dt:r.dt?fdt(r.dt):''});if(K.has(k)&&r.ev){G.cu.splice(i,1);ch++}else K.set(k,1)}
+ return ch}
+function cuPushSrc(T){let ch=0;for(const r of G.cu){if(r.ev||!(r.src||r.chg))continue;const nl=cuLine(r);if(r.src&&evNorm(nl)===evNorm(r.src)&&!r.chg)continue;delete r.chg;const k=cuKey({m:cuMat(r.m),dt:r.dt?fdt(r.dt):''});
+  const ls=String(T.cult||'').split('\n');let i=ls.findIndex(l=>{const it=cuItems(l);return it.length===1&&cuKey(it[0])===k});
+  if(i>=0)ls[i]=nl;else{i=ls.findIndex(l=>cuItems(l).some(x=>cuKey(x)===k));if(i>=0){const l=ls[i];const parts=l.split(/\s*;\s*/);const j=parts.findIndex(p=>cuItems(p).some(x=>evNorm(x.m)===evNorm(cuMat(r.m))));if(j>=0){const pre=/^(\d{1,2}\/\d{1,2}(?:\/\d{2,4})?\s*[-–:]?\s+)/.exec(parts[0]);const lab=j===0&&pre?pre[1]:'';const mm=/^(.*?):/.exec(j===0&&pre?parts[j].slice(pre[1].length):parts[j]);parts[j]=lab+(mm?mm[1]:r.m)+': '+((r.r||'').trim()||'Em aguardo');ls[i]=parts.join('; ')}}else ls.push(nl)}
+  T.cult=ls.filter(l=>l.trim()).join('\n');r.src=nl;ch++}return ch}
 const SBMERGE=['atb','med','cult','dva','sed','analg','cvc','dreno'];
 function sbMerge(a,v){a=String(a||'').trim();v=String(v||'').trim();if(!a)return v;if(!v)return a;const sp=s=>s.split(/\s*(?:;|\n|\s\+\s)\s*/).map(x=>x.trim()).filter(Boolean);const A=sp(a);const key=s=>biDrug(s);const ks=new Set(A.map(key));const add=sp(v).filter(x=>!ks.has(key(x)));return add.length?a+'; '+add.join('; '):a}
 function evPullAll(){let n=0;try{n+=dvPullEv()}catch{}try{n+=biPullEv()}catch{}try{n+=hmaPullEv()}catch{}try{n+=abPullEv()}catch{}try{n+=cuPullEv()}catch{}return n}
@@ -1277,7 +1309,8 @@ function dvFixOne(o,gen){if(!o||!Array.isArray(o.disp))return 0;let ch=0;const g
   for(const r of rows)if(r.eid&&r.eid===x.id||(!r.eid&&evNorm(dvNm(r))===evNorm(x.n)))r.eid=y.id;
   o.disp.splice(i,1);ch++}
  if(ch&&o.gl)o.gl.disp=o.disp.filter(e=>e.sb).map(e=>evNorm(e.n));return ch}
-function dvFixAll(){let n=0;for(const p of PTS){n+=dvFixOne(p,p.gen);for(const s of Object.values(p.hist||{}))if(s&&typeof s==='object')n+=dvFixOne(s,s.gen)}return n}
+function cuFixOne(o){if(!o||typeof o.cult!=='string'||!o.cult.trim())return 0;const r=cuFixText(o.cult);if(r.ch)o.cult=r.t;let n=r.ch;if(o.gen&&Array.isArray(o.gen.cu)){const K=new Set();for(let i=o.gen.cu.length-1;i>=0;i--){const c=o.gen.cu[i];const k=cuKey({m:cuMat(c.m),dt:c.dt?fdt(c.dt):''});if(K.has(k)){o.gen.cu.splice(i,1);n++}else K.add(k)}}if(o.gen&&o.gen.sbCl&&typeof o.gen.sbCl.cult==='string'){const it=cuDedup(cuItems(o.gen.sbCl.cult));const f=it.length?cuFormat(it):'';if(f!==o.gen.sbCl.cult){o.gen.sbCl.cult=f;n++}}return n}
+function dvFixAll(){let n=0;for(const p of PTS){n+=dvFixOne(p,p.gen)+cuFixOne(p);for(const s of Object.values(p.hist||{}))if(s&&typeof s==='object')n+=dvFixOne(s,s.gen)+cuFixOne(s)}return n}
 function sbRows(){const cl=(G.sbCl&&G.sbCl.disp)||{};const R=[];const EV=sbEvDv();
  for(const t of SBD){const L0=G.dv.filter(x=>dvK(dvRT(x))===t);const L=L0.length||cl[t]?L0:(EV[t]||[]);const c=L.length?null:cl[t];
   R.push({k:t,lab:t==='CVC'&&L.length&&L[0].t?[...new Set(L.map(x=>dvRT(x)))].join('/'):t,loc:L.length?L.map(x=>x.loc).filter(Boolean).join(' / '):(c&&c.loc)||'',di:L.length?L.map(x=>fdt(x.di)).filter(Boolean).join(' / '):(c&&c.di)||'',dr:L.length?L.map(x=>fdt(x.dr)).filter(Boolean).join(' / '):(c&&c.dr)||'',on:!!(L.length||c)})}
@@ -1496,7 +1529,7 @@ function updSteps(){const set=(k,t)=>{const e=document.getElementById('stc-'+k);
 let stT=0;const schedSteps=()=>{clearTimeout(stT);stT=setTimeout(updSteps,200)};
 function renderList(k){const el=document.getElementById('g-'+k);if(!el)return;const [row]=DVL[k];el.innerHTML=G[k].map(row).join('')||'<p class="note dve">Nenhum ainda.</p>';const n=document.getElementById('gn-'+k);if(n)n.textContent=G[k].length?String(G[k].length):''}
 function bindLists(){for(const k of Object.keys(DVL)){const el=document.getElementById('g-'+k);if(!el)continue;
- const upd=e=>{const t=e.target,f=t.dataset&&t.dataset.f;const r=t.closest('.dvr');if(!f||!r)return;const x=G[k][+r.dataset.i];if(!x)return;x[f]=t.value;if(['dv','bi','ab','cu'].includes(k)){if(x.ev)x.own=1;delete x.ev}
+ const upd=e=>{const t=e.target,f=t.dataset&&t.dataset.f;const r=t.closest('.dvr');if(!f||!r)return;const x=G[k][+r.dataset.i];if(!x)return;x[f]=t.value;if(['dv','bi','ab','cu'].includes(k)){if(x.ev)x.own=1;delete x.ev;if(k==='cu')x.chg=1}
   const d=r.querySelector('.dvd');if(d){if(k==='dv')d.textContent=dUse(x.di,x.dr);if(k==='ab')d.textContent=dUse(x.di,x.df);if(k==='bi')d.textContent=(x.c||'auto')==='auto'&&(x.d||'').trim()?BICL[biCat(x)]:''}
   if(k==='dv'&&f==='t'){const l=r.querySelector('[data-f="loc"]');if(l)l.placeholder=x.t==='Outro'?'Qual e local':'Ex.: jugular D'}schedSbar()};
  el.addEventListener('input',upd);el.addEventListener('change',upd);
@@ -2620,10 +2653,11 @@ function evSync(){if(!sbHasData()&&!['vmodo','fio2','peep'].some(k=>String((G.sb
   T[k]=T[k].filter(x=>!(prev.includes(evNorm(x.n))&&!curN.includes(evNorm(x.n))));if(T[k].length!==n0)ch++;
   for(const x of L[k]){const i=T[k].findIndex(y=>evNorm(y.n)===evNorm(x.n));if(i<0){T[k].push({n:x.n,d:x.d||'',t:x.t||''});ch++}else if(prev.includes(evNorm(x.n))){const y=T[k][i];if(x.d&&y.d!==x.d){y.d=x.d;ch++}if(x.t&&y.t!==x.t){y.t=x.t;ch++}}else{const y=T[k][i];if(!y.d&&x.d){y.d=x.d;ch++}if(!y.t&&x.t){y.t=x.t;ch++}}}
   T.gl[k]=curN}
- const key=(k,x)=>k==='dx'?evNorm(x).split(' relacionado')[0].replace(/\b\d{5}\b/g,'').trim():evNorm(x);
+ const key=(k,x)=>k==='dx'?evNorm(x).split(' relacionado')[0].replace(/\b\d{5}\b/g,'').trim():k==='cult'?((it=>it.length===1?cuKey(it[0]):evNorm(x))(cuItems(x))):evNorm(x);
  for(const k of ['jafez','cult','dx']){const prev=T.gl[k]||[],arr=L[k],curK=arr.map(x=>key(k,x));if(k==='cult'&&arr.length&&/^\s*n[aã]o\.?\s*$/i.test(T.cult))T.cult='';
   let ls=T[k].split('\n').filter(l=>l.trim());const n0=ls.length;ls=ls.filter(l=>!(prev.includes(key(k,l))&&!curK.includes(key(k,l))));if(ls.length!==n0)ch++;
-  for(const x of arr){const kx=key(k,x);const i=ls.findIndex(l=>key(k,l)===kx);if(i<0){ls.push(x);ch++}else if(prev.includes(kx)&&ls[i]!==x){ls[i]=x;ch++}}
+  const covered=k==='cult'?new Set(ls.flatMap(l=>cuItems(l).map(cuKey))):null;
+  for(const x of arr){const kx=key(k,x);const i=ls.findIndex(l=>key(k,l)===kx);if(i<0){if(covered&&covered.has(kx))continue;ls.push(x);ch++}else if(prev.includes(kx)&&ls[i]!==x){ls[i]=x;ch++}}
   T[k]=ls.join('\n');T.gl[k]=curK}
  if(ch)evSyncIv();return ch}
 let evAutoT=null;
@@ -3086,7 +3120,7 @@ ${evPlantHTML()}
 ${evFechHTML()}
 <div class="acts"><button id="ev-ex" class="btn sec" type="button">Ver um exemplo (caso fictício)</button></div>
 ${evBackupHTML()}
-<small class="gsub">Versão do app: 29/12/2026 11:23</small>
+<small class="gsub">Versão do app: 29/12/2026 11:33</small>
 </div></section>`;
  document.getElementById('ev-pts').addEventListener('click',e=>{const md=e.target.closest('[data-pmode]');if(md){UI.pmode=md.dataset.pmode;EVMEDIT=false;EVMSEL=null;try{EVST&&EVST.setItem(UIK,JSON.stringify(UI))}catch{}renderPlantao();return}
   if(e.target.closest('#ev-mapedit')){if(EVMEDIT){EVMEDIT=false;EVMSEL=null;renderPlantao();return}EVMEDIT=true;EVMSEL=null;renderPlantao();return}
