@@ -507,7 +507,7 @@ body.dxv #tiles,body.dxv #legend{display:none!important}
 <footer><p>Versão editável deste conteúdo: documento “Diagnósticos de enfermagem NANDA-I e prescrições para UTI”.</p></footer>
 </div></section>
 <script>
-(function(){var NLOCK=1;var VK='nanda-uti.cofre.v1',IDLE=15*60e3,ITER=310000;
+(function(){var NLOCK=1;var SBU='https://lefxarrepiksnvqvrnbx.supabase.co',SBK='sb_publishable_pcfXeagkgxqf0mFfnDfrkA_h2YfMpU3';var CLOUD=!!(SBU&&SBK);var VK='nanda-uti.cofre.v1',IDLE=15*60e3,ITER=310000;
 var LS=null;try{LS=window.localStorage;LS.setItem('__nanda_g','1');if(LS.getItem('__nanda_g')!=='1')LS=null;else LS.removeItem('__nanda_g')}catch(e){LS=null}
 var CR=window.crypto&&window.crypto.subtle;
 var ran=false;function go(f){if(ran)return;ran=true;f()}
@@ -517,11 +517,11 @@ function b64(u){var s='',a=new Uint8Array(u);for(var i=0;i<a.length;i+=0x8000)s+
 function ub64(t){return Uint8Array.from(atob(t),function(c){return c.charCodeAt(0)})}
 async function kdf(pw,salt,it){var k=await CR.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);return CR.deriveKey({name:'PBKDF2',salt:salt,iterations:it,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
 async function gz(u8,dir){var C=dir?window.CompressionStream:window.DecompressionStream;if(!C||!window.Response||!window.Blob)return null;try{var s=new Blob([u8]).stream().pipeThrough(new C('gzip'));return new Uint8Array(await new Response(s).arrayBuffer())}catch(e){return null}}
-var K=null,SALT=null,IT=ITER,M=new Map(),chain=Promise.resolve(),tmr=0,err=false;
+var rtm=0,K=null,SALT=null,IT=ITER,M=new Map(),chain=Promise.resolve(),tmr=0,err=false;
 async function enc(){var o={};M.forEach(function(v,k){if(appK(k))o[k]=v});var raw=new TextEncoder().encode(JSON.stringify(o));var z=await gz(raw,1);var iv=crypto.getRandomValues(new Uint8Array(12));
  var ct=await CR.encrypt({name:'AES-GCM',iv:iv},K,z||raw);return JSON.stringify({app:'nanda-uti-cofre',v:1,kdf:'PBKDF2-SHA256',iter:IT,alg:'AES-GCM',z:z?1:0,salt:b64(SALT),iv:b64(iv),ct:b64(ct)})}
 async function dec(d,key){var pt=new Uint8Array(await CR.decrypt({name:'AES-GCM',iv:ub64(d.iv)},key,ub64(d.ct)));if(d.z){var u=await gz(pt,0);if(!u)throw new Error('gz');pt=u}return JSON.parse(new TextDecoder().decode(pt))}
-function writeNow(){clearTimeout(tmr);chain=chain.then(async function(){if(!K)return;try{LS.setItem(VK,await enc());if(err){err=false;toast('')}}catch(e){err=true;toast('Não consegui guardar a última mudança neste navegador (espaço cheio). Exclua pacientes que já saíram.')}});return chain}
+function writeNow(){clearTimeout(tmr);chain=chain.then(async function(){if(!K)return;try{var blob=await enc();try{LS.setItem(VK,blob)}catch(e){if(!CLOUD)throw e}if(CLOUD&&SES){try{await push(blob)}catch(e){if(e&&e.conflict)return;err=true;toast('Não consegui guardar no banco agora (internet?). Os leitos continuam neste computador e tento de novo em 30 s.');clearTimeout(rtm);rtm=setTimeout(writeNow,30000);return}}if(err){err=false;toast('')}}catch(e){err=true;toast('Não consegui guardar a última mudança neste navegador (espaço cheio). Exclua pacientes que já saíram.')}});return chain}
 function save(){clearTimeout(tmr);tmr=setTimeout(writeNow,250)}
 var MS={getItem:function(k){k=String(k);return M.has(k)?M.get(k):null},setItem:function(k,v){k=String(k);M.set(k,String(v));if(appK(k))save()},removeItem:function(k){k=String(k);var h=M.has(k);M.delete(k);if(h&&appK(k))save()},
  key:function(i){return Array.from(M.keys())[i]||null},clear:function(){M.clear();save()}};Object.defineProperty(MS,'length',{get:function(){return M.size}});
@@ -547,7 +547,44 @@ var LOST='Se esquecer a senha, os leitos guardados neste navegador não voltam. 
 function msg(f,t){f.querySelector('.msg').textContent=t}
 function busy(f,b,t){f.querySelectorAll('button').forEach(function(x){x.disabled=b});var p=f.querySelector('button[type=submit]');if(p&&t)p.textContent=t}
 var APP=null,fails=0,waitTill=0;
-function start(f){APP=f;var v=readV();if(v)unlockScr();else createScr()}
+function start(f){APP=f;if(CLOUD){loginScr();return}var v=readV();if(v)unlockScr();else createScr()}
+// ---------- Banco de dados (Supabase): login próprio; só vai para o banco o cofre já cifrado ----------
+var SES=null,REM=null;
+async function authPw(pw,email){return pw}
+async function sb(path,o){o=o||{};var h={apikey:SBK,'Content-Type':'application/json'};if(SES&&!o.noAuth)h.Authorization='Bearer '+SES.access_token;Object.assign(h,o.h||{});
+ var r=await fetch(SBU+path,{method:o.m||'GET',headers:h,body:o.b?JSON.stringify(o.b):undefined});var tx=await r.text();var j=null;try{j=tx?JSON.parse(tx):null}catch(e){}
+ if(r.status===401&&SES&&SES.refresh_token&&!o.retry){await refresh();return sb(path,Object.assign({},o,{retry:1}))}
+ if(!r.ok){var e=new Error((j&&(j.msg||j.error_description||j.message||j.error))||('HTTP '+r.status));e.status=r.status;e.body=j;throw e}return j}
+function setSes(j){SES={access_token:j.access_token,refresh_token:j.refresh_token,uid:j.user&&j.user.id,exp:Date.now()+((j.expires_in|0)||3600)*1000}}
+async function refresh(){var j=await sb('/auth/v1/token?grant_type=refresh_token',{m:'POST',b:{refresh_token:SES.refresh_token},noAuth:1});var uid=SES.uid;setSes(j);SES.uid=SES.uid||uid}
+setInterval(function(){if(SES&&SES.exp-Date.now()<5*60e3)refresh().catch(function(){})},60e3);
+async function pull(){var a=await sb('/rest/v1/leitos?select=dados,atualizado&user_id=eq.'+SES.uid);return a&&a[0]||null}
+async function push(blob){var at=new Date().toISOString();
+ if(!REM){await sb('/rest/v1/leitos',{m:'POST',h:{Prefer:'return=minimal'},b:{user_id:SES.uid,dados:blob,atualizado:at}});REM={atualizado:at};return}
+ var r=await sb('/rest/v1/leitos?user_id=eq.'+SES.uid+'&atualizado=eq.'+encodeURIComponent(REM.atualizado),{m:'PATCH',h:{Prefer:'return=representation'},b:{dados:blob,atualizado:at}});
+ if(!r||!r.length){toast('Os leitos foram mudados em outro computador. Recarregue a página para ver a versão mais nova; o que mudou aqui depois disso não foi guardado no banco.');var e=new Error('conflict');e.conflict=1;throw e}REM={atualizado:at}}
+var LOGIN_LOST='Os leitos vão para o banco já trancados com a sua senha: nem o banco consegue ler os pacientes. Se esquecer a senha, eles não voltam.';
+function loginScr(){var f=screen('<h2>Entrar no UTI Plantão</h2><p>Os seus leitos abrem em qualquer computador depois de entrar.</p><label for="lem">E-mail</label><input id="lem" type="email" autocomplete="username"><label for="lpw">Senha</label><input id="lpw" type="password" autocomplete="current-password">'+SHOW+'<p>No PC do hospital, não deixe o navegador salvar a senha. No fim do plantão, toque em “Sair deste PC”.</p><div class="nb"><button type="submit">Entrar</button><button type="button" class="lk" data-new>Primeiro acesso: criar a conta</button></div>',async function(f){
+ var em=f.querySelector('#lem').value.trim().toLowerCase(),pw=f.querySelector('#lpw').value;if(!em||!pw){msg(f,'Digite o e-mail e a senha.');return}var now=Date.now();if(now<waitTill){msg(f,'Muitas tentativas. Espere '+Math.ceil((waitTill-now)/1000)+' s.');return}
+ busy(f,true,'Entrando…');msg(f,'');try{var j=await sb('/auth/v1/token?grant_type=password',{m:'POST',b:{email:em,password:await authPw(pw,em)},noAuth:1});setSes(j)}
+ catch(e){busy(f,false,'Entrar');fails++;if(fails>=5){waitTill=Date.now()+30000;fails=0}msg(f,e&&/confirm/i.test(e.message)?'Confirme o e-mail da conta (link que o Supabase mandou) e tente de novo.':e&&e.status===400?'E-mail ou senha errados.':'Não consegui falar com o banco agora. Confira a internet e tente de novo.');return}
+ try{await afterLogin(pw);fails=0;open()}catch(e){SES=null;K=null;busy(f,false,'Entrar');msg(f,e&&e.message==='dec'?'Entrei, mas não consegui abrir os leitos com esta senha.':'Não consegui trazer os leitos agora. Tente de novo.')}});
+ f.querySelector('[data-new]').addEventListener('click',signupScr)}
+async function afterLogin(pw){REM=null;var row=await pull();M=new Map();
+ if(row){var d=JSON.parse(row.dados);var lv=readV();if(lv&&lv.salt!==d.salt&&!LS.getItem('cofre-antigo-nanda-uti')){try{LS.setItem('cofre-antigo-nanda-uti',JSON.stringify(lv))}catch(e){}}var s=ub64(d.salt),it=d.iter|0||ITER;var key=await kdf(pw,s,it);var o;try{o=await dec(d,key)}catch(e){throw new Error('dec')}K=key;SALT=s;IT=it;Object.keys(o).forEach(function(k){if(appK(k))M.set(k,String(o[k]))});REM={atualizado:row.atualizado};
+  plainKeys().forEach(function(k){LS.removeItem(k)});return}
+ // primeira vez no banco: traz o que houver neste navegador (cofre com a mesma senha ou dados soltos)
+ var v=readV();if(v){var o2=null;try{o2=await dec(v,await kdf(pw,ub64(v.salt),v.iter|0||ITER))}catch(e){o2=await oldVaultScr(v)}if(o2)Object.keys(o2).forEach(function(k){if(appK(k))M.set(k,String(o2[k]))})}
+ plainKeys().forEach(function(k){if(!M.has(k))M.set(k,LS.getItem(k))});SALT=crypto.getRandomValues(new Uint8Array(16));IT=ITER;K=await kdf(pw,SALT,IT);var blob=await enc();await push(blob);try{LS.setItem(VK,blob)}catch(e){}plainKeys().forEach(function(k){LS.removeItem(k)})}
+function oldVaultScr(v){return new Promise(function(res){var f=screen('<h2>Leitos trancados neste computador</h2><p>Este navegador tem leitos trancados com a senha antiga do app. Digite essa senha para levá-los para o banco junto com o resto.</p><label for="ovp">Senha antiga do app</label><input id="ovp" type="password" autocomplete="off">'+SHOW+'<div class="nb"><button type="submit">Trazer os leitos</button><button type="button" class="sec" data-skip>Agora não</button></div><p>Em “Agora não”, a cópia trancada fica guardada neste navegador e dá para trazer depois.</p>',async function(f){
+ var pw=f.querySelector('#ovp').value;if(!pw){msg(f,'Digite a senha antiga.');return}busy(f,true,'Abrindo…');try{var o=await dec(v,await kdf(pw,ub64(v.salt),v.iter|0||ITER));res(o)}catch(e){busy(f,false,'Trazer os leitos');msg(f,'Senha errada.')}});
+ f.querySelector('[data-skip]').addEventListener('click',function(){try{LS.setItem('cofre-antigo-nanda-uti',JSON.stringify(v))}catch(e){}res(null)})})}
+function signupScr(){var f=screen('<h2>Criar a conta</h2><p>Só no primeiro acesso. Use o seu e-mail e uma senha que você lembre (mínimo 8 caracteres).</p><label for="sem">E-mail</label><input id="sem" type="email" autocomplete="username"><label for="sp1">Senha</label><input id="sp1" type="password" autocomplete="new-password"><label for="sp2">Repita a senha</label><input id="sp2" type="password" autocomplete="new-password">'+SHOW+'<p>'+LOGIN_LOST+'</p><div class="nb"><button type="submit">Criar a conta</button><button type="button" class="sec" data-back>Voltar</button></div>',async function(f){
+ var em=f.querySelector('#sem').value.trim().toLowerCase(),a=f.querySelector('#sp1').value,b=f.querySelector('#sp2').value;if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){msg(f,'Confira o e-mail.');return}if(a.length<8){msg(f,'A senha precisa ter pelo menos 8 caracteres.');return}if(a!==b){msg(f,'As duas senhas não estão iguais.');return}
+ busy(f,true,'Criando…');try{var j=await sb('/auth/v1/signup',{m:'POST',b:{email:em,password:await authPw(a,em)},noAuth:1});
+  if(j&&j.access_token){setSes(j);await afterLogin(a);open();return}busy(f,false,'Criar a conta');screen('<h2>Conta criada</h2><p>Abra o e-mail que o Supabase mandou para '+esc(em)+', toque no link de confirmação e depois entre aqui.</p><div class="nb"><button type="submit">Entrar</button></div>',loginScr)}
+ catch(e){busy(f,false,'Criar a conta');msg(f,e&&/signup|disabled/i.test(e.message)?'A criação de contas está desligada no Supabase.':e&&/registered|exists/i.test(e.message)?'Esse e-mail já tem conta. Volte e entre.':'Não consegui criar a conta agora. Tente de novo.')}});f.querySelector('[data-back]').addEventListener('click',loginScr)}
+async function sairPC(){try{window.__nFlush&&window.__nFlush()}catch(e){}try{await writeNow()}catch(e){}try{if(SES)await sb('/auth/v1/logout',{m:'POST'})}catch(e){}LS.removeItem(VK);plainKeys().forEach(function(k){LS.removeItem(k)});SES=null;K=null;M=new Map();document.body.style.visibility='hidden';try{location.reload()}catch(e){}}
 function createScr(){var f=screen('<h2>Crie a senha do app</h2><p>Ela tranca os pacientes guardados neste navegador: sem a senha, ninguém abre o app nem vê os leitos.</p><label for="np1">Nova senha (mínimo 6 caracteres)</label><input id="np1" type="password" autocomplete="new-password"><label for="np2">Repita a senha</label><input id="np2" type="password" autocomplete="new-password">'+SHOW+'<p>'+LOST+' No PC do hospital, não deixe o navegador salvar a senha.</p><div class="nb"><button type="submit">Criar senha e entrar</button></div>',async function(f){
  var a=f.querySelector('#np1').value,b=f.querySelector('#np2').value;if(a.length<6){msg(f,'A senha precisa ter pelo menos 6 caracteres.');return}if(a!==b){msg(f,'As duas senhas não estão iguais.');return}
  busy(f,true,'Trancando…');msg(f,'');try{SALT=crypto.getRandomValues(new Uint8Array(16));IT=ITER;K=await kdf(a,SALT,IT);var pk=plainKeys();M=new Map();pk.forEach(function(k){M.set(k,LS.getItem(k))});
@@ -571,8 +608,8 @@ function open(){var ov=document.getElementById('nlock');if(ov)ov.remove();window
 var locking=false;
 async function lockNow(){if(locking)return;locking=true;try{window.__nFlush&&window.__nFlush()}catch(e){}try{await writeNow()}catch(e){}K=null;M=new Map();
  document.body.style.visibility='hidden';try{location.reload()}catch(e){}setTimeout(function(){if(!document||!document.body)return;document.body.innerHTML='';document.body.style.visibility='';addCss();screen('<h2>App trancado</h2><p>Recarregue a página para entrar de novo.</p>',function(){location.reload()})},1500)}
-function addBtns(){addCss();if(document.getElementById('nlkb'))return;var d=document.createElement('div');d.id='nlkb';d.innerHTML='<button type="button" data-lk title="Trancar o app agora">Bloquear</button><button type="button" data-ch title="Trocar a senha do app">Trocar senha</button>';document.body.appendChild(d);
- d.querySelector('[data-lk]').addEventListener('click',lockNow);d.querySelector('[data-ch]').addEventListener('click',changeScr)}
+function addBtns(){addCss();if(document.getElementById('nlkb'))return;var d=document.createElement('div');d.id='nlkb';d.innerHTML='<button type="button" data-lk title="Trancar o app agora">Bloquear</button>'+(CLOUD?'<button type="button" data-out title="Sai da conta e apaga a cópia deste computador">Sair deste PC</button>':'<button type="button" data-ch title="Trocar a senha do app">Trocar senha</button>');document.body.appendChild(d);
+ d.querySelector('[data-lk]').addEventListener('click',lockNow);if(CLOUD)d.querySelector('[data-out]').addEventListener('click',sairPC);else d.querySelector('[data-ch]').addEventListener('click',changeScr)}
 function changeScr(){var f=screen('<h2>Trocar a senha</h2><label for="cp0">Senha atual</label><input id="cp0" type="password" autocomplete="current-password"><label for="cp1">Nova senha (mínimo 6 caracteres)</label><input id="cp1" type="password" autocomplete="new-password"><label for="cp2">Repita a nova senha</label><input id="cp2" type="password" autocomplete="new-password">'+SHOW+'<p>'+LOST+'</p><div class="nb"><button type="submit">Trocar</button><button type="button" class="sec" data-back>Cancelar</button></div>',async function(f){
  var o=f.querySelector('#cp0').value,a=f.querySelector('#cp1').value,b=f.querySelector('#cp2').value;if(a.length<6){msg(f,'A nova senha precisa ter pelo menos 6 caracteres.');return}if(a!==b){msg(f,'As duas senhas novas não estão iguais.');return}
  busy(f,true,'Trocando…');try{var v=readV();await dec(v,await kdf(o,ub64(v.salt),v.iter|0||ITER))}catch(e){busy(f,false,'Trocar');msg(f,'A senha atual está errada.');return}
@@ -3259,7 +3296,7 @@ ${evPlantHTML()}
 ${evFechHTML()}
 <div class="acts"><button id="ev-ex" class="btn sec" type="button">Ver um exemplo (caso fictício)</button></div>
 ${evBackupHTML()}
-<small class="gsub">Versão do app: 29/12/2026 17:34</small>
+<small class="gsub">Versão do app: 30/12/2026 09:23</small>
 </div></section>`;
  document.getElementById('ev-pts').addEventListener('click',e=>{const md=e.target.closest('[data-pmode]');if(md){UI.pmode=md.dataset.pmode;EVMEDIT=false;EVMSEL=null;try{EVST&&EVST.setItem(UIK,JSON.stringify(UI))}catch{}renderPlantao();return}
   if(e.target.closest('#ev-mapedit')){if(EVMEDIT){EVMEDIT=false;EVMSEL=null;renderPlantao();return}EVMEDIT=true;EVMSEL=null;renderPlantao();return}
