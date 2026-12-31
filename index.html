@@ -147,7 +147,7 @@ footer{color:var(--soft);font-size:14px}
 .evrow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.2fr) minmax(0,.8fr) auto;gap:8px;align-items:end;margin-bottom:8px}.evrow:not(:has(.evt)){grid-template-columns:minmax(0,2fr) minmax(0,1.2fr) auto}
 .evx{min-height:46px;padding:0 14px}
 @media(max-width:600px){.evrow{grid-template-columns:1fr 1fr;padding:8px;border:1px solid var(--line);border-radius:12px}.evrow .sel:first-child{grid-column:1/-1}.evrow:not(:has(.evt)){grid-template-columns:1fr auto}}
-.evpend{border:2px solid var(--mon);background:var(--monF);border-radius:12px;padding:10px 14px;margin:10px 0;display:grid;gap:10px}.evpi{border-top:1px solid var(--line);padding-top:8px}.evpi p{margin:2px 0}.evpi i{font-style:normal;font-weight:800}.evold small,.evnew small{color:var(--soft);font-weight:700}.evpi .btn{min-height:42px;padding:0 12px}
+.evpend{border:2px solid var(--mon);background:var(--monF);border-radius:12px;padding:10px 14px;margin:10px 0;display:grid;gap:10px}.evpi{border-top:1px solid var(--line);padding-top:8px}.jnhead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:10px 0 4px}.jnlist{display:grid;gap:8px}.jni{border:1px solid var(--line);border-radius:10px;padding:8px 12px}.jni p{margin:2px 0}.jni i{font-style:normal;font-weight:800}.jni small{color:var(--mut,#667)}.jni .btn{min-height:40px;padding:0 12px}.jnskip{margin-top:10px}.jnskip li{margin:3px 0}.evpi p{margin:2px 0}.evpi i{font-style:normal;font-weight:800}.evold small,.evnew small{color:var(--soft);font-weight:700}.evpi .btn{min-height:42px;padding:0 12px}
 
 .evbar{position:sticky;bottom:0;z-index:5;display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:8px 10px;margin-top:14px;box-shadow:0 -4px 16px rgba(0,0,0,.08)}.evbar b{flex:1 1 auto}.evbar .gst{min-height:0;flex:1 1 100%;order:3}.evbar .btn{min-height:46px}
 .evdays{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:-4px 0 12px;font-size:14px;color:var(--soft)}.evday{min-height:36px;padding:0 10px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}.evday[aria-current="true"]{border-color:var(--noc);font-weight:800}.evdel[data-arm]{border-color:var(--bad,#c0392b);color:var(--bad,#c0392b)}
@@ -2722,6 +2722,11 @@ ${evF('ev-ant','Evolução de ontem (se tiver)',E.ant,'Cole a evolução do dia 
 <small class="gsub" id="ev-gohint">Traz a evolução de ontem, coloca os dados de hoje nos campos e acrescenta os diagnósticos de enfermagem com “relacionado a” e as prescrições, sem repetir o que já está lá.</small>
 <p id="ev-partial" class="gst" aria-live="polite"></p><p id="ev-msg" class="gst" role="status"></p>
 <p class="gsub" id="ev-pgw">O que você preenche no Gerar do paciente entra aqui sozinho, no paciente aberto. Campo vazio recebe; se você já escreveu, aparece abaixo para escolher.</p><div id="ev-pend">${evPendHTML()}</div></div></details>
+<details class="step" id="ev-jn"${E.jn||E.jsug?' open':''}><summary><b class="stn">+</b><span>Juntar outras evoluções<small>nutrição, médica, enfermagem da noite e do dia, a sua: cada informação vira sugestão</small></span></summary><div class="stb">
+${evF('ev-jtx','Cole aqui as evoluções (pode colar várias de uma vez)',E.jn,'Ex.: Evolução da nutrição: TNE 50 mL/h, meta 1.800 kcal… Enfermagem noite: PA 110x70, FC 92, evacuou 1x pastosa, LPP sacral grau 2 com curativo…',6)}
+<div class="acts"><button id="ev-jgo" class="btn" type="button">Separar por seção</button><button id="ev-jclr" class="btn sec" type="button">Limpar</button></div>
+<small class="gsub">Cada informação aparece com a seção de destino. Você clica em Acrescentar: entra no fim do que já está escrito, e nada do que você escreveu é apagado. O texto colado não fica guardado.</small>
+<div id="ev-jres">${jnHTML()}</div></div></details>
 <div class="escg"><h3>Cabeçalho</h3><div class="evg">${evI('ev-uti','UTI',E.uti,'ex.: 3',' inputmode="numeric"')}${evI('ev-adm','Admissão na UTI',E.adm,'',' type="date"')}${evI('ev-ih','Internação no hospital',E.ih,'',' type="date"')}${evI('ev-dia','Data da evolução',E.dia,'',' type="date"')}</div><p class="gst" id="ev-dd">${du!=null?`D${du} UTI / D${di??'?'} IH${di==null?' (coloque a internação no hospital)':''}`:'Coloque a admissão na UTI para contar os dias.'}</p></div>
 <div class="escg"><h3>Motivo do internamento em UTI</h3>${evF('ev-motivo','Uma linha por item',E.motivo,'ex.: PO de laparotomia exploradora (dd/mm)',3)}</div>
 <div class="escg"><h3>HMP</h3><div class="evg">${EVHMP.map(([k,l])=>evI('ev-h-'+k,l,E.hmp[k],'')).join('')}</div></div>
@@ -2747,7 +2752,7 @@ ${evPendSecHTML()}
 <div class="evbar"><small class="evkeys" title="Atalhos de teclado">Atalhos: Tab próximo campo · Alt+N normal no sistema · Alt+M montar · Alt+C copiar</small><b id="ev-barlab">${esc(evLab(E,PTS.indexOf(E)))}</b><span id="ev-cmsg" class="gst" role="status"></span><button id="ev-trbtn" class="btn sec" type="button" aria-pressed="${EVTR?'true':'false'}">Tendência</button><button id="ev-rtf" class="btn sec" type="button" title="Baixa a evolução em Word (.rtf) com negrito e Calibri 11, para abrir, copiar e colar no Tasy">Word para o Tasy</button><button id="ev-copy" class="btn" type="button">Copiar evolução</button></div>
 ${evTrendHTML()}
 </div></section>`;
- evBind();evUpd()}
+ evBind();jnBind();evUpd()}
 function evUpd(){evAutoDx();try{evAutoIv()}catch{}evDxHint();evIvHint();const o=document.getElementById('ev-out');if(o)o.innerHTML=negLines(evText()).join('\n');const dd=document.getElementById('ev-dd');if(dd){const du=evDays(E.adm,E.dia),di=evDays(E.ih,E.dia);dd.textContent=du!=null?`D${du} UTI / D${di??'?'} IH${di==null?' (coloque a internação no hospital)':''}`:'Coloque a admissão na UTI para contar os dias.'}
  const m=document.getElementById('ev-msg');if(m)m.textContent=E.msg;
  const go=document.getElementById('ev-go');if(go){go.disabled=E.busy;go.textContent=E.busy?'Montando…':'Montar a evolução'}
@@ -2823,6 +2828,94 @@ function evFromGen(){const P={};const L={disp:[],atb:[],jafez:[],outros:[],cult:
   for(const f of G.res.fora||[]){const rel=f.rel||f.risco;L.dx.push(`${f.t}${rel?', relacionado a '+rel.replace(/[;.]\s*$/,''):''}${f.ev?', evidenciado por '+f.ev.replace(/[;.]\s*$/,''):''}`)}}
  return {P,L}}
 function evPendHTML(){if(!E.pend||!E.pend.length)return '';return `<div class="evpend"><b>Você já tinha escrito nestes campos. O que fazer com o que veio do Gerar do paciente?</b>${E.pend.map((x,i)=>`<div class="evpi"><p><i>${esc(EVPL[x.p]||x.p)}</i></p><p class="evold"><small>Seu:</small> ${esc(cut(evGet(x.p),180))}</p><p class="evnew"><small>Novo:</small> ${esc(cut(x.v,180))}</p><div class="acts"><button class="btn sec" type="button" data-pd="new" data-i="${i}">Usar o novo</button><button class="btn sec" type="button" data-pd="join" data-i="${i}">Juntar</button><button class="btn sec" type="button" data-pd="keep" data-i="${i}">Manter o meu</button></div></div>`).join('')}</div>`}
+// ---------- Juntar outras evoluções (regras, sem IA) ----------
+const JNL={'o.geral':'O · estado geral','o.neuro':'O · Neuro','o.acv':'O · ACV','o.ap':'O · AP','o.abd':'O · ABD','o.mmss':'O · MMSS','o.mmii':'O · MMII','o.les':'O · Lesões',dieta:'S · Dieta',lab:'S · Exames',cult:'Culturas',disp:'Dispositivos',atb:'ATB',jafez:'Já fez','med.dva':'DVA','med.ana':'Analgesia','med.sed':'Sedação','med.bnm':'BNM',obs:'Observações do plantão',ant:'Evolução de ontem'};
+for(const [k,l] of EVCT)JNL['ctrl.'+k]='Controles · '+l;
+const JNORD=['ant','disp','med.dva','med.ana','med.sed','med.bnm','atb','jafez','cult','dieta',...EVCT.map(([k])=>'ctrl.'+k),'lab','o.geral','o.neuro','o.acv','o.ap','o.abd','o.mmss','o.mmii','o.les','obs'];
+const JNATB=/\b(meropen\w*|imipen\w*|ertapen\w*|piperacil\w*|pip[\s-]?tazo\w*|tazocin\w*|cefepim\w*|ceftriax\w*|ceftazid\w*|ceftolozan\w*|ampicil\w*|amoxicil\w*|oxacil\w*|cefazol\w*|cefalot\w*|cefurox\w*|vancomic\w*|vanco\b|teicoplan\w*|linezol\w*|daptomic\w*|polimix\w*|colistin\w*|amica[cs]\w*|gentamic\w*|metronid\w*|clindamic\w*|azitromic\w*|claritromic\w*|levoflox\w*|ciproflox\w*|moxiflox\w*|sulfametox\w*|bactrim|tigecicl\w*|doxicicl\w*|fluconaz\w*|voriconaz\w*|anidulaf\w*|micafung\w*|caspofung\w*|anfoteric\w*|aciclovir|ganciclovir|oseltamiv\w*|aztreonam|fosfomic\w*|rifamp\w*)/i;
+const JNDRX=/\b(noradren\w*|nora|vasopress\w*|adrenalina|epinefrina|dobutamin\w*|dopamin\w*|milrinon\w*|nitroprus\w*|nipride|nitroglic\w*|tridil|levosimend\w*|fenilefrin\w*|midazolam|propofol|dexmedetomidin\w*|precedex|cetamin\w*|quetamin\w*|ketamin\w*|fentan\w*|remifentan\w*|sufentan\w*|morfin\w*|cisatrac\w*|atracur\w*|rocur\w*|vecur\w*)((?:\s+(?:em\s+(?:bic|bomba)\s+)?(?:a\s+)?\d+(?:[.,]\d+)?\s*(?:mcg\/kg\/min|mcg\/min|mcg\/kg\/h|mg\/kg\/h|mg\/h|mcg\/h|ml\/h|ui\/min|u\/min)?))?/gi;
+const JNSRC=[[/nutri/i,'Nutrição'],[/enferm/i,'Enfermagem'],[/fisio/i,'Fisioterapia'],[/fono/i,'Fonoaudiologia'],[/m[eé]dic|plantonista|intensivista|diarista/i,'Médica']];
+const jnSrc=l=>{const t=l.trim();if(t.length>70||/^#/.test(t))return null;if(!/^(?:evolu[cç][aã]o|nota|registro|anota[cç][aã]o|parecer)?\s*(?:d[aeo]s?\s+)?(?:nutri|enferm|fisio|fono|m[eé]dic|plantonista|intensivista|diarista)/i.test(t))return null;
+ const f=JNSRC.find(([r])=>r.test(t));if(!f)return null;let s=f[1];if(s==='Enfermagem'){if(/noit|notur/i.test(t))s+=' noite';else if(/manh|diurn|\bdia\b|tarde/i.test(t))s+=' dia'}return s};
+const jnNum=x=>XN(String(x).replace(/\s/g,''));
+function jnVitals(t,acc){const R=[['pam',/\bPAM\s*[:=]?\s*(?:entre\s*)?(\d{2,3})(?:\s*(?:-|–|a|e|x)\s*(\d{2,3}))?/gi],['fc',/\b(?:FC|freq(?:u[eê]ncia)?\.?\s*card[ií]aca)\s*[:=]?\s*(?:entre\s*)?(\d{2,3})(?:\s*(?:-|–|a|e)\s*(\d{2,3}))?/gi],
+  ['fr',/\b(?:FR|freq(?:u[eê]ncia)?\.?\s*resp(?:irat[oó]ria)?)\s*[:=]?\s*(?:entre\s*)?(\d{1,2})(?:\s*(?:-|–|a|e)\s*(\d{1,2}))?/gi],['tax',/\b(?:Tax|T\.ax|Temp(?:eratura)?|TAx|Tº|T)\s*[:=]?\s*(3\d(?:[.,]\d)?)(?:\s*(?:-|–|a|e)\s*(3\d(?:[.,]\d)?))?\s*(?:°|º)?/gi],
+  ['spo2',/\b(?:SpO2|SatO2|Sat|Satura[cç][aã]o)\s*[:=]?\s*(?:entre\s*)?(\d{2,3})(?:\s*(?:-|–|a|e)\s*(\d{2,3}))?\s*%?/gi],['hgt',/\b(?:HGT|Dextro|Glicemia capilar|Glicemia|GC)\s*[:=]?\s*(?:entre\s*)?(\d{2,3})(?:\s*(?:-|–|a|e)\s*(\d{2,3}))?/gi]];
+ let rest=t,hit=false;const put=(k,v)=>{if(v==null||isNaN(v))return;(acc[k]=acc[k]||[]).push(v);hit=true};
+ rest=rest.replace(/\b(?:PA|PNI|Press[aã]o arterial)\s*[:=]?\s*(\d{2,3})\s*[x×\/]\s*(\d{2,3})(?:\s*(?:-|–|a|e)\s*(\d{2,3})\s*[x×\/]\s*(\d{2,3}))?\s*(?:mmhg)?/gi,(m,a,b,c,d)=>{put('pas',+a);put('pad',+b);if(c){put('pas',+c);put('pad',+d)}return ' '});
+ for(const [k,r] of R)rest=rest.replace(r,(m,a,b)=>{const lo=jnNum(a);if(k==='spo2'&&lo>100)return m;put(k,lo);if(b)put(k,jnNum(b));return ' '});
+ {const d=sbDiur(t);if(d){(acc.diu=acc.diu||[]).push(d.replace(/\s*m[lL]$/,''));hit=true;rest=rest.replace(/diurese(?:\s+(?:de|em|nas)?\s*24\s*h)?[^\d]{0,20}?\d[\d.,]*\s?m[lL]/i,' ')}}
+ {const b=sbBH(t);if(b){(acc.bh=acc.bh||[]).push(b.replace(/\s*mL$/,''));hit=true;rest=rest.replace(/(?:saldo|\bBH\b|balan[çc]o(?:\s+h[íi]drico)?)[^\d+\-−]{0,12}[+\-−]?\s?\d[\d.,]*(?:\s?m[lL])?/i,' ')}}
+ const left=rest.replace(/\b(?:mmhg|bpm|irpm|ipm|rpm|mg\/dl|ml|°c|ºc|aa|em ar ambiente|ssvv|sinais vitais|sv|ao exame|controles?|%|°|º)\b/gi,' ').replace(/[^a-zà-ú]/gi,' ').trim();
+ return {hit,only:hit&&left.replace(/\s+/g,' ').split(' ').filter(w=>w.length>2).length<2}}
+const jnFr=t=>String(t).replace(/\u00a0/g,' ').split(/\n|;|(?<=[A-Za-zÀ-ú0-9)%+])\.\s+(?=[A-ZÀ-Ú])/).map(x=>x.trim().replace(/^[-•*·]\s*/,'').replace(/[.;,]\s*$/,'').trim()).filter(x=>x.length>2);
+const jnDate=t=>{const m=/(\d{1,2}\/\d{1,2}(?:\/\d{2,4})?)/.exec(t);return m?evISO(m[1],E.dia):''};
+const jnCap=s=>s?s[0].toUpperCase()+s.slice(1):s;
+const jnHas=(p,v)=>{const n=evNorm(v).replace(/[^a-z0-9]+/g,' ').trim();if(!n)return true;const cur=p==='disp'?E.disp.map(x=>x.n).join(' '):p==='atb'?E.atb.map(x=>x.n).join(' '):evGet(p);const c=evNorm(cur).replace(/[^a-z0-9]+/g,' ');return c.includes(n)};
+function jnParse(text){const out=[],acc={},skip=[];let src='';const add=(p,v,x)=>{v=String(v||'').trim();if(!v)return;if(out.some(o=>o.p===p&&evNorm(o.v)===evNorm(v)))return;out.push(Object.assign({p,v,src},x||{}))};
+ const lines=String(text||'').replace(/\r/g,'').split('\n');const blocks=[];let cur={src:'',L:[]};
+ for(const l of lines){const s=jnSrc(l);if(s){if(cur.L.length)blocks.push(cur);cur={src:s,L:[]};const tail=l.replace(/^[^:]*:\s*/,'');if(/:/.test(l)&&tail.trim())cur.L.push(tail);continue}
+  if(/^\s*#\s*Pela UTI/i.test(l)){if(cur.L.length)blocks.push(cur);cur={src:'Sua evolução',L:[l],own:1};continue}cur.L.push(l)}
+ if(cur.L.length)blocks.push(cur);
+ for(const B of blocks){src=B.src;const T=B.L.join('\n');
+  if(B.own){const n=evParse(T);if(n){if(!String(E.ant||'').trim())add('ant',T,{show:`Sua evolução ${n.prev?'de '+evBR(n.prev):''} como evolução de ontem`.replace('  ',' ')});else skip.push({src,v:'Sua evolução: já existe uma evolução de ontem neste leito, então não troquei.'})}continue}
+  for(const f of jnFr(T)){const n=evNorm(f);const V=jnVitals(f,acc);if(V.only)continue;let used=V.hit;
+   const labN=(f.match(/\b(hb|ht|hto|leuc\w*|plaq\w*|pcr|ur|ureia|cr|creat\w*|na|k|mg|ca|p|lactato|lac|ph|pco2|po2|hco3|be|tgo|tgp|bt|bd|inr|rni|ttpa|alb\w*|procalcit\w*|pct|cpk|trop\w*)\s*[:=]?\s*[-+]?\d/gi)||[]).length;
+   if(labN>=2){add('lab',f);continue}
+   if(/\b(intercorr\w*|evoluiu com|apresentou|epis[oó]dios?|parada|pcr\b|queda|pico febril|febr\w*|hipoglic\w*|broncoaspir\w*|extuba[cç][aã]o acidental|sangramento|hemotransf\w*|transfus\w*|agita[cç][aã]o|retirou|arrancou|convuls\w*|crise)/i.test(f)){add('obs',(src?src+': ':'')+f);continue}
+   if(/^(?:familiar|fam[ií]lia|acompanhante|esposa|esposo|filh[oa]|m[aã]e|pai|irm[aã])\b/i.test(f)){add('obs',(src?src+': ':'')+f);continue}
+   const ab=JNATB.exec(f);if(ab&&!/cultura|antibiograma|sens[ií]vel|resistente/i.test(f)){const nm=jnCap(ab[1].toLowerCase());
+    if(/suspens|suspend|encerr|finaliz|retirad|termin|conclu/i.test(f)){add('jafez',f);continue}
+    const dose=f.slice(ab.index+ab[0].length).split(/[;(]|,\s(?!\d)|\s(?:desde|iniciad|in[ií]cio|D\d)/i)[0].trim().slice(0,30);
+    let d='',t='';const di=/(?:in[ií]cio|iniciad[oa]|desde|em)\s*:?\s*(\d{1,2}\/\d{1,2}(?:\/\d{2,4})?)/i.exec(f);if(di)d=evISO(di[1],E.dia);
+    const dd=/\bD\s?(\d{1,2})(?:\s*\/\s*(\d{1,2}))?\b/.exec(f);if(!d&&dd&&evD(E.dia)!=null){const x=new Date(evD(E.dia)-(+dd[1]-1)*864e5);d=x.toISOString().slice(0,10)}if(dd&&dd[2])t=dd[2];
+    if(!E.atb.some(x=>biDrug(x.n)===biDrug(nm)))add('atb',[nm,dose].filter(Boolean).join(' '),{d,t});continue}
+   if(/\b(culturas?|hmc|hemocult\w*|urocult\w*|uro\s*cultura|aspirado traq\w*|swab|antibiograma|lba)\b/i.test(f)){add('cult',f);continue}
+   let f2=f;{let any=false;f2=f.replace(JNDRX,(m,dn,rest)=>{const ph=(dn+(rest||'')).trim();const c=evBnm(dn)?'bnm':biCat({d:dn});const k=c==='analg'?'med.ana':c==='bnm'?'med.bnm':'med.'+c;if(!['med.dva','med.sed','med.ana','med.bnm'].includes(k))return m;add(k,jnCap(ph));any=true;return ' '});
+    if(any){f2=f2.replace(/\s{2,}/g,' ').replace(/\b(?:com|e)\s+(?:e\s+)?(?=,|$)/gi,'').replace(/\s+,/g,',').replace(/\s{2,}/g,' ').trim();const r=f2.replace(/\b(?:com|e|em|de|sob|uso de|sedad\w*|em uso|mant[eé]m|segue|desmame)\b/gi,' ').replace(/[^a-zà-ú0-9+-]+/gi,' ').trim();if(r.split(' ').filter(w=>w.length>1).length<2)continue;used=true}}
+   const dt=dvType(f);if(dt!=='Outro'&&f.length<110&&!/\b(dieta|vaz[aã]o|kcal)\b/i.test(f)){
+    if(/retirad|removid|sacad|exteriorizad|tracionad|arrancou|perda d/i.test(f)){add('obs',f);continue}
+    if(!['CVP'].includes(dt)||/\d{1,2}\/\d{1,2}/.test(f)){const loc=dvLoc(f,dt).replace(/\(?\d{1,2}\/\d{1,2}(?:\/\d{2,4})?\)?/g,' ').replace(/\b(desde|inserid\w*|passad\w*|em uso|mantid\w*|mant[eé]m|segue|dia|com|sem|sinais|flogose|p[eé]rvi\w*|fixad\w*|funcionante|curativo\w*|limpo|seco|[ií]ntegro)\b.*$/i,'').replace(/[,;:\-–()]+/g,' ').replace(/\s+/g,' ').trim().split(' ').slice(0,3).join(' ');
+     const nm=[dt,loc].filter(Boolean).join(' ');const same=E.disp.some(x=>String(x.n||'').trim()&&dvK(dvType(x.n))===dvK(dt)&&(DVONE.includes(dt)||!loc||dvLocOk(dvLoc(x.n,dvType(x.n)),loc)));
+     if(!same)add('disp',nm,{d:jnDate(f)});if(!/curativo|flogose|secre|hiperemi|sangr/i.test(f))continue}}
+   if(src==='Nutrição'||/\b(dieta|tne|npt|nutri[cç][aã]o (?:enteral|parenteral)|jejum|kcal|prote[ií]na|vaz[aã]o|meta cal[oó]r\w*|via oral|\bvo\b|aceita[cç][aã]o|suplement\w*|res[ií]duo g[aá]str\w*)\b/i.test(f)&&(src==='Nutrição'?!/^(?:paciente|pcte|pac)\b.{0,20}(?:internad|admitid)/i.test(f):true)){
+    if(src==='Nutrição'||/\b(dieta|tne|npt|jejum|kcal|vaz[aã]o|meta)\b/i.test(f)){add('dieta',f);continue}}
+   const S=[['o.neuro',/\b(rass|glasgow|gcs|ecg|pupil\w*|isoc\w*|anisoc\w*|fotorreag\w*|sedad\w*|sonolent\w*|agitad\w*|confus\w*|orientad\w*|contactuant\w*|delirium|cam-?icu|cpot|bps|dor|algic\w*|hemipar\w*|pl[eé]gi\w*|afasi\w*|desperto|vigil|abertura ocular|comando\w*|neurol\w*)\b/i],
+    ['o.ap',/\b(vm|pcv|vcv|psv|cpap|bipap|modo|mv|murm\w*|crepit\w*|sibil\w*|roncos|ventila\w*|vni|cateter nasal|cn|m[aá]scara|venturi|o2|fio2|peep|secre[cç]\w*|aspira\w*|tosse|dispn\w*|taquipn\w*|desconforto|ar ambiente|extuba\w*|desmame|tre|press[aã]o de suporte|ps|tubo|traqueo\w*|satur\w*|respirat\w*)\b/i],
+    ['o.acv',/\b(bulhas|brnf|sopro\w*|ritmo|taquicard\w*|bradicard\w*|perfus\w*|tec|enchimento capilar|pulsos?|hipotens\w*|hipertens\w*|arritm\w*|fibrila\w*|card[ií]ac\w*|hemodin\w*)\b/i],
+    ['o.abd',/\b(abd\w*|fl[aá]cid\w*|distend\w*|ru[ií]dos|rha|rhs|evacu\w*|fezes|diarr\w*|constip\w*|obstip\w*|v[oô]mit\w*|n[aá]use\w*|estase|ostomi\w*|colostom\w*|ileostom\w*|diurese|svd|hemat[uú]ri\w*|col[uú]ri\w*|urina\w*|flatos?)\b/i],
+    ['o.mmss',/\b(mmss|membros superiores|flebite)\b/i],['o.mmii',/\b(mmii|membros inferiores|panturrilh\w*|edema)\b/i],
+    ['o.les',/\b(lpp|les[aãõo]\w* por press\w*|[uú]lcera|curativ\w*|ferida\w*|deisc\w*|escara|dermatite|hiperemi\w*|bolha|escoria\w*|cobertura|hidrocol\w*|alginato|sacra\w*|calc[aâ]n\w*|incis[aã]o|fo|ferida operat\w*|pele)\b/i]];
+   {const cl=f2.split(/,\s+(?=[A-Za-zÀ-ú])/).map(x=>x.trim()).filter(x=>x&&/[a-zà-ú0-9]/i.test(x));const grp=[];let last=null;
+    for(const c of cl){const h=S.find(([,r])=>r.test(evNorm(c))||r.test(c));const k=h?h[0]:last;if(!k){grp.push({k:null,t:[c]});continue}if(grp.length&&grp[grp.length-1].k===k)grp[grp.length-1].t.push(c);else if(grp.length&&grp[grp.length-1].k===null&&!h){grp[grp.length-1].t.push(c)}else grp.push({k,t:[c]});last=k}
+    const hitAny=grp.some(g=>g.k);if(hitAny){for(const g of grp){if(g.k)add(g.k,g.t.join(', '));}const lone=grp.filter(g=>!g.k).map(g=>g.t.join(', '));if(lone.length&&grp[0].k===null){const k0=grp.find(g=>g.k).k;add(k0,lone.join(', '))}continue}}
+   if(/\b(solicit\w*|aguard\w*|programad\w*|agendad\w*|reavali\w*|discutid\w*|interconsult\w*|parecer|realizad\w*)\b/i.test(f)){add('obs',(src?src+': ':'')+f);continue}
+   if(!used)skip.push({src,v:f})}}
+ for(const [k,arr] of Object.entries(acc)){let v;if(k==='diu'||k==='bh')v=arr.length===1?arr[0]:arr.join(' / ');else{const lo=Math.min(...arr),hi=Math.max(...arr);const f=x=>String(x).replace('.',',');v=lo===hi?f(lo):`${f(lo)}-${f(hi)}`}out.push({p:'ctrl.'+k,v,src:''})}
+ return {out:out.filter(o=>o.p==='ant'||!jnHas(o.p,o.v)),skip}}
+const jnShow=x=>x.p==='disp'?`${x.v}${x.d?` (${evBR(x.d)})`:''}`:x.p==='atb'?`${x.v}${x.d?` (início ${evBR(x.d)})`:''}${x.t?`, ${x.t} dias`:''}`:x.show||x.v;
+function jnApply(x){const p=x.p;
+ if(p==='ant'){E.ant=x.v;E.antUsed='';evAntAuto();return}
+ if(p==='disp'){E.disp.push({n:x.v,d:x.d||''});return}
+ if(p==='atb'){E.atb.push({n:x.v,d:x.d||'',t:x.t||''});return}
+ const cur=evGet(p).trim();
+ if(p.startsWith('ctrl.')){if(!cur){evSet(p,x.v);return}const ns=s=>(String(s).match(/[+\-−]?\d+(?:[.,]\d+)?/g)||[]).map(jnNum);const a=ns(cur),b=ns(x.v);
+  if(!['ctrl.bh','ctrl.diu','ctrl.bc'].includes(p)&&a.length&&b.length&&a.length<=2&&/^[\d\s.,\-–a]+$/.test(cur)){const all=[...a,...b],lo=Math.min(...all),hi=Math.max(...all);const f=v=>String(v).replace('.',',');evSet(p,lo===hi?f(lo):`${f(lo)}-${f(hi)}`)}else evSet(p,cur+' / '+x.v);return}
+ if(['lab','cult','jafez','obs'].includes(p)){evSet(p,cur?cur+'\n'+x.v:x.v);return}
+ evSet(p,cur?cur.replace(/[;.\s]+$/,'')+'; '+x.v:x.v)}
+function jnHTML(){const S=E.jsug;if(!S)return '';const L=S.out;if(!L.length&&!S.skip.length)return '<p class="gst">Não achei nada novo para acrescentar: o que estava nos textos já está na sua evolução.</p>';
+ const ord=p=>{const i=JNORD.indexOf(p);return i<0?99:i};const idx=L.map((x,i)=>i).sort((a,b)=>ord(L[a].p)-ord(L[b].p));
+ return `${L.length?`<div class="jnhead"><b>${L.length} ${L.length===1?'sugestão':'sugestões'}</b><button type="button" class="btn sec" data-jn="all">Acrescentar todas</button></div>`:''}<div class="jnlist">${idx.map(i=>{const x=L[i];const c=x.p==='ant'||x.p==='disp'||x.p==='atb'?'':evGet(x.p).trim();
+  return `<div class="jni"><p><i>${esc(JNL[x.p]||x.p)}</i>${x.src?` <small>· ${esc(x.src)}</small>`:''}</p><p class="evnew">${esc(cut(jnShow(x),300))}</p>${c&&x.p.startsWith('ctrl.')?`<p class="evold"><small>Seu:</small> ${esc(c)}</p>`:''}<div class="acts"><button type="button" class="btn sec" data-jn="add" data-i="${i}">Acrescentar</button><button type="button" class="btn sec" data-jn="no" data-i="${i}">Ignorar</button></div></div>`}).join('')}</div>
+ ${S.skip.length?`<details class="jnskip"><summary>Não encaixei ${S.skip.length} ${S.skip.length===1?'trecho':'trechos'}</summary><ul>${S.skip.map(x=>`<li>${x.src?`<small>${esc(x.src)}:</small> `:''}${esc(cut(x.v,200))}</li>`).join('')}</ul></details>`:''}`}
+function jnRun(){const t=String(E.jn||'').trim();if(!t){E.jsug=null}else E.jsug=jnParse(t);const r=document.getElementById('ev-jres');if(r)r.innerHTML=jnHTML()}
+function jnBind(){const tx=document.getElementById('ev-jtx');if(!tx)return;let at=0;tx.addEventListener('input',()=>{E.jn=tx.value;clearTimeout(at);at=setTimeout(jnRun,900)});
+ document.getElementById('ev-jgo')?.addEventListener('click',()=>{E.jn=tx.value;jnRun()});
+ document.getElementById('ev-jclr')?.addEventListener('click',()=>{E.jn='';E.jsug=null;tx.value='';jnRun()});
+ document.getElementById('ev-jres')?.addEventListener('click',e=>{const b=e.target.closest('[data-jn]');if(!b||!E.jsug)return;const L=E.jsug.out;const k=b.dataset.jn;
+  if(k==='all'){for(const x of L)jnApply(x);E.jsug.out=[];E.msg=`Acrescentei ${L.length} ${L.length===1?'informação':'informações'} na evolução. O que você já tinha escrito ficou.`}
+  else{const i=+b.dataset.i,x=L[i];if(!x)return;if(k==='add'){jnApply(x);E.msg=`Acrescentado em ${JNL[x.p]||x.p}.`}L.splice(i,1)}
+  if(k!=='no'){try{evSyncIv()}catch{}evSave();const y=window.scrollY;renderEvo();window.scrollTo(0,y)}else{const r=document.getElementById('ev-jres');if(r)r.innerHTML=jnHTML()}})}
 
 function evSync(){if(!sbHasData()&&!['vmodo','fio2','peep'].some(k=>String((G.sbEd||{})[k]??'').trim()))return 0;const {P,L}=evFromGen();const T=E;T.gs=T.gs||{};T.gl=T.gl||{};T.pend=T.pend||[];let ch=0;
  const unpend=p=>{T.pend=T.pend.filter(x=>x.p!==p)};for(const p of ['vm.modo','vm.fio2','vm.peep'])if(P[p]!==undefined&&T.gs[p]===undefined)T.gs[p]=evGet(p).trim();
@@ -3142,7 +3235,7 @@ async function evSug(){if(E.busy)return;E.busy=true;E.msg='';E.lac=[];const b=do
 // ---------- Evolução: guardar no aparelho ----------
 const EVK='nanda-uti.evolucao.v1';
 const EVST=(()=>{try{const s=window.__NVS||window.localStorage,k='__nanda_t';s.setItem(k,'1');const ok=s.getItem(k)==='1';s.removeItem(k);return ok?s:null}catch{return null}})();
-const EVX=['busy','msg','lac','pend','hist','dxOld'];
+const EVX=['busy','msg','lac','pend','hist','dxOld','jn','jsug'];
 const evSnap=x=>{const o={};for(const k of Object.keys(x))if(!EVX.includes(k))o[k]=x[k];return JSON.parse(JSON.stringify(o))};
 let evSaveT=null,evSaveErr=false;
 // ---------- Leitos na conta Claude (trancados com a chave) ----------
@@ -3302,7 +3395,7 @@ ${evPlantHTML()}
 ${evFechHTML()}
 <div class="acts"><button id="ev-ex" class="btn sec" type="button">Ver um exemplo (caso fictício)</button></div>
 ${evBackupHTML()}
-<small class="gsub">Versão do app: 31/12/2026 09:30</small>
+<small class="gsub">Versão do app: 31/12/2026 11:00</small>
 </div></section>`;
  document.getElementById('ev-pts').addEventListener('click',e=>{const md=e.target.closest('[data-pmode]');if(md){UI.pmode=md.dataset.pmode;EVMEDIT=false;EVMSEL=null;try{EVST&&EVST.setItem(UIK,JSON.stringify(UI))}catch{}renderPlantao();return}
   if(e.target.closest('#ev-mapedit')){if(EVMEDIT){EVMEDIT=false;EVMSEL=null;renderPlantao();return}EVMEDIT=true;EVMSEL=null;renderPlantao();return}
