@@ -1254,7 +1254,7 @@ function evDxHint(){const h=document.getElementById('ev-dxh');if(!h)return;const
  const html=au?`Preenchidos sozinhos pelo motivo de internamento${(()=>{const q=evMotQ(E);return q.length?' (quadro '+q.map(s=>s.n+'. '+esc(s.short)).join(', ')+')':''})()} e pelos dados deste leito (exame, dispositivos, exames e controles), os 5 mais importantes. Mudam quando os dados mudam. Se você escrever aqui, ficam como você deixou.`:String(E.dx||'').trim()?'Você editou os diagnósticos, então eles não mudam sozinhos. <button type="button" class="btn sec" id="ev-dxauto">Voltar ao automático</button>':'Aparecem sozinhos quando houver o motivo de internamento ou dados do paciente (exame, dispositivos, exames ou controles).';if(h.innerHTML!==html)h.innerHTML=html}
 function evToSb(p){let x;try{x=p||E}catch{return {}}if(!x)return {};const A={};const st=t=>String(t??'').trim();const has=t=>{t=st(t);return !!t&&!/^(?:n[aã]o|nega|sem|nenhum[a]?|-|—)\.?$/i.test(t)};
  const dia=x.dia||evToday();const mL=v=>/^[+\-−]?\d[\d.,]*$/.test(v)?v+' mL':v;
- const mot=st(x.motivo).split('\n').map(l=>l.replace(/^[-•]\s*/,'').replace(/[;.]\s*$/,'').trim()).filter(Boolean).join('; ');if(mot)A.motivo=mot;
+ const mot=st(x.motivo).split('\n').map(l=>l.replace(/^[-•]\s*/,'').replace(/[;.,]\s*$/,'').trim()).filter(Boolean).join('; ');if(mot)A.motivo=mot;
  const du=evDays(x.adm,dia),di=evDays(x.ih,dia);if(du!=null)A.duti=String(du);if(di!=null)A.dih=String(di);
  const h=x.hmp||{};if(st(h.ale))A.alerg=st(h.ale);if(has(h.com))A.comorb=st(h.com);
  const m=x.med||{};if(has(m.pro))A.prot=st(m.pro);if(has(m.sed))A.sed=st(m.sed);if(has(m.ana))A.analg=st(m.ana);if(has(m.dva))A.dva=st(m.dva);
@@ -1481,8 +1481,7 @@ async function sbarPdf(){SBSTY={};const P=await loadPdfLib();const buf=await loa
  const yn=(t)=>{const m=/^\s*(sim|n[ãa]o)\b\s*[:;,.\-–]?\s*/i.exec(t);if(!m)return {s:!!t,n:false,r:t};const no=/^n/i.test(m[1]);return {s:!no,n:no,r:t.slice(m[0].length)}};
  const now=new Date(),dd=String(now.getDate()).padStart(2,'0'),mm=String(now.getMonth()+1).padStart(2,'0');
  put('f_peso',v('peso'),'Peso');put('f_data_d',dd,'Data');put('f_data_m',mm,'Data');put('f_data_a',String(now.getFullYear()).slice(2),'Data');
- const mo=v('motivo').replace(/\n/g,' ');if(mo){if(font.widthOfTextAtSize(mo,7)<=form.getTextField('f_motivo1').acroField.getWidgets()[0].getRectangle().width-7)put('f_motivo1',mo,'Motivo');
-  else{const w1=rect(form.getTextField('f_motivo1')).width-7;let a='',ws=mo.split(' '),i=0;for(;i<ws.length;i++){const tr=a?a+' '+ws[i]:ws[i];if(font.widthOfTextAtSize(tr,7)<=w1)a=tr;else break}put('f_motivo1',a,'Motivo');put('f_motivo2',ws.slice(i).join(' '),'Motivo')}}
+ const mo=wa(v('motivo').replace(/\n/g,' '));if(mo){const f1=form.getTextField('f_motivo1'),f2=form.getTextField('f_motivo2');const R=moFit((t,z)=>font.widthOfTextAtSize(t,z),mo,rect(f1).width-4,rect(f2).width-4,rect(f2).height);f1.setText(R.a);f1.setFontSize(R.s);if(R.b){if(R.ml)f2.enableMultiline();f2.setText(R.b);f2.setFontSize(R.s)}if(R.over)over.push('Motivo')}
  const is=yn(v('isol'));chk('f_isol_sim',is.s);chk('f_isol_nao',is.n);put('f_isol_qual',is.r,'Isolamento');
  put('f_dih',v('dih'),'DIH');put('f_duti',v('duti'),'DUTI');put('f_alerg',v('alerg'),'Alergias');put('f_comorb',v('comorb').replace(/\n/g,'; '),'Comorbidade');
  const pr=v('prot');const seg=re=>{const s=pr.split(/[;\n]/).find(x=>re.test(x));return !!s&&!/\bn[ãa]o\b|\bsem\b|suspens/i.test(s.replace(re,''))};
@@ -1575,17 +1574,18 @@ function sbvRender(){const o=document.getElementById('sbv');if(!o||!SBV)return;c
  o.querySelector('.sbvz').onclick=e=>{const z=e.target.closest('button');if(!z)return;const d=z.dataset.z;SBVZ=d==='0'?1:Math.min(4,Math.max(1,SBVZ+(d==='+'?0.5:-0.5)));sbvFit()};
  const pgEl=o.querySelector('.sbvpg');const act=el=>{const it=SBV.F[+el.dataset.i];if(it.k==='c'){it.v=!it.v;SBVE[it.n]=it.v;el.textContent=it.v?'✓':'';el.classList.add('ed');sbvNote();return}sbvEdit(+el.dataset.i)};
  pgEl.onclick=e=>{const el=e.target.closest('.sbvf');if(el)act(el)};pgEl.onkeydown=e=>{const el=e.target.closest('.sbvf');if(el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();act(el)}};
- const ta=o.querySelector('#sbv-ta');ta.oninput=()=>{if(SBVSEL==null)return;const it=SBV.F[SBVSEL];let v=ta.value;if(!it.ml)v=v.replace(/\n/g,' ');it.v=v;SBVE[it.n]=v;const el=pgEl.querySelector(`[data-i="${SBVSEL}"]`);if(el){el.innerHTML=sbvTxt(it);el.classList.add('ed')}};
- ta.onkeydown=e=>{if(e.key==='Enter'&&!SBV.F[SBVSEL].ml){e.preventDefault();sbvDone()}if(e.key==='Escape'){e.preventDefault();sbvDone()}};
+ const ta=o.querySelector('#sbv-ta');ta.oninput=()=>{if(SBVSEL==null)return;const it=SBV.F[SBVSEL];if(MOFN.includes(it.n)){moSbv(ta.value.replace(/\n/g,' '));return}let v=ta.value;if(!it.ml)v=v.replace(/\n/g,' ');it.v=v;SBVE[it.n]=v;const el=pgEl.querySelector(`[data-i="${SBVSEL}"]`);if(el){el.innerHTML=sbvTxt(it);el.classList.add('ed')}};
+ ta.onkeydown=e=>{if(e.key==='Enter'&&(MOFN.includes(SBV.F[SBVSEL].n)||!SBV.F[SBVSEL].ml)){e.preventDefault();sbvDone()}if(e.key==='Escape'){e.preventDefault();sbvDone()}};
  o.querySelector('#sbv-ok').onclick=sbvDone}
 function sbvNote(){const o=document.getElementById('sbv');const m=o&&o.querySelector('.sbvmsg');if(m&&!m.querySelector('#sbv-undo')&&Object.keys(SBVE).length){const b=document.createElement('button');b.type='button';b.id='sbv-undo';b.className='lnk';b.textContent='Desfazer edições na folha';b.onclick=()=>{for(const it of SBV.F)if(it.n in SBVE)it.v=SBVB[it.n];SBVE={};sbvRender()};m.append(' ',b)}}
 function sbvEdit(i){const o=document.getElementById('sbv');const it=SBV.F[i];SBVSEL=i;for(const x of o.querySelectorAll('.sbvf.sel'))x.classList.remove('sel');const el=o.querySelector(`.sbvf[data-i="${i}"]`);if(el)el.classList.add('sel');
- const p=o.querySelector('.sbved');p.hidden=false;o.querySelector('#sbv-lab').textContent=sbvLab(it.n);const ta=o.querySelector('#sbv-ta');ta.value=it.v;ta.rows=it.ml?4:1;ta.focus();
+ const p=o.querySelector('.sbved');p.hidden=false;const isMo=MOFN.includes(it.n);o.querySelector('#sbv-lab').textContent=isMo?'Motivo de internamento (as duas linhas da folha; a letra diminui se precisar)':sbvLab(it.n);const ta=o.querySelector('#sbv-ta');ta.value=isMo?(it.mo!=null?it.mo:MOFN.map(n=>(SBV.F.find(x=>x.n===n)||{}).v||'').join(' ').replace(/\s+/g,' ').trim()):it.v;ta.rows=isMo?3:it.ml?4:1;ta.focus();
  if(el){const sc=o.querySelector('.sbvsc'),r=el.getBoundingClientRect(),s=sc.getBoundingClientRect();if(r.top<s.top||r.bottom>s.bottom)sc.scrollTop+=r.top-s.top-40}}
 function sbvDone(){const o=document.getElementById('sbv');if(!o)return;sbvNote();const p=o.querySelector('.sbved');if(p)p.hidden=true;const el=o.querySelector('.sbvf.sel');if(el){el.classList.remove('sel');el.focus({preventScroll:true})}SBVSEL=null}
 async function sbvBytes(){const P=await loadPdfLib();const doc=await P.PDFDocument.load(SBV.bytes);const form=doc.getForm();const font=await doc.embedFont(P.StandardFonts.Helvetica),fb=await doc.embedFont(P.StandardFonts.HelveticaBold);const over=[];
  const ckAp=(c,w)=>{const r=w.getRectangle();const on=[P.pushGraphicsState(),...P.drawCheckMark({x:r.width/2,y:r.height/2,size:r.width*0.9,thickness:1.2,color:P.rgb(0,0,0)}),P.popGraphicsState()];return {normal:{on,off:[]},down:{on,off:[]}}};
  for(const it of SBV.F){if(!(it.n in SBVE))continue;if(it.k==='c'){const c=form.getCheckBox(it.n);if(it.v)c.check();else c.uncheck();c.updateAppearances(ckAp);continue}
+  if(MOFN.includes(it.n)){const f=form.getTextField(it.n);if(it.ml)f.enableMultiline();f.setText(String(it.v));f.setFontSize(it.fs||7);f.updateAppearances(font);if(it.over)over.push('Motivo');continue}
   const f=form.getTextField(it.n),v=String(it.v),w=it.w-3,h=it.h;f.setText(v);const st=SBSTY[it.n];
   if(st){f.updateAppearances(st.b?fb:font);continue}
   let ok=false;if(f.isMultiline()){for(let s=7.5;s>=4.5;s-=.5)if(wrapN(font,v,s,w)*s*1.17<=h-2){f.setFontSize(s);ok=true;break}}
@@ -1598,6 +1598,15 @@ async function sbvSave(){if(!DL||!SBV)return;const o=document.getElementById('sb
  catch(e){window.__pdfErr=e&&e.stack;m.textContent='Não consegui montar o PDF. Tente de novo.'}finally{b.disabled=false}}
 addEventListener('resize',()=>sbvFit());
 addEventListener('keydown',e=>{if(e.key==='Escape'){const o=document.getElementById('sbv');if(o&&!o.hidden&&SBVSEL==null)sbvClose()}});
+function moFit(meas,t,w1,w2,h2){t=String(t||'').replace(/\s+/g,' ').trim();if(!t)return {a:'',b:'',s:7,ml:false,over:false};
+ const fill=(ws,z,w)=>{let a='',i=0;for(;i<ws.length;i++){const tr=a?a+' '+ws[i]:ws[i];if(meas(tr,z)<=w)a=tr;else break}if(!a&&ws.length){a=ws[0];i=1}return [a,ws.slice(i)]};const ws=t.split(' ');
+ for(let z=8;z>=4.5;z-=.5){const [a,r]=fill(ws,z,w1);const b=r.join(' ');if(!b||meas(b,z)<=w2)return {a,b,s:z,ml:false,over:false}}
+ for(let z=4.5;z>=4.5;z-=.5){if(2*z*1.2+2.4>h2)continue;const [a,r]=fill(ws,z,w1);const [b1,r2]=fill(r,z,w2);const [b2,r3]=fill(r2,z,w2);if(!r3.length)return {a,b:b1+(b2?'\n'+b2:''),s:z,ml:!!b2,over:false}}
+ const [a,r]=fill(ws,4.5,w1);const [b1,r2]=fill(r,4.5,w2);return {a,b:b1+(r2.length?'\n'+r2.join(' '):''),s:4.5,ml:true,over:true}}
+let MOCX=null;const moMeas=(t,z)=>{try{if(MOCX===null){const c=document.createElement('canvas');MOCX=(c.getContext&&c.getContext('2d'))||false}}catch{MOCX=false}if(MOCX){MOCX.font=z+'px Helvetica, Arial, sans-serif';return MOCX.measureText(t).width}return String(t).length*z*0.52};
+const MOFN=['f_motivo1','f_motivo2'];
+function moSbv(txt){const I=MOFN.map(n=>SBV.F.find(x=>x.n===n));if(!I[0]||!I[1])return false;const R=moFit(moMeas,txt,I[0].w-4,I[1].w-4,I[1].h);I[0].v=R.a;I[0].fs=R.s;I[1].v=R.b;I[1].fs=R.s;I[1].ml=R.ml;I[1].over=R.over;I[0].mo=I[1].mo=txt;SBVE.f_motivo1=R.a;SBVE.f_motivo2=R.b;
+ const pg=document.querySelector('#sbv .sbvpg');if(pg)for(const it of I){const el=pg.querySelector(`[data-i="${SBV.F.indexOf(it)}"]`);if(el){el.innerHTML=sbvTxt(it);el.classList.add('ed');el.classList.toggle('ml',!!it.ml);el.style.setProperty('--fs',it.fs)}}return R}
 const SBAG=[['Proteção e escalas',['prot','cpot','evaruci'],0],['Neurológico',['rass','pupilas'],1],['Hemodinâmica e acessos',['dva','cvc','bh'],1],['Sedação, analgesia e medicações',['sed','analg','med','atb'],1],['Nutrição',['dieta','jejum'],1],['Respiratório',['vent','o2','vmodo','fio2','peep','sec','efp'],1],['Cardíaco e abdome',['efc','efa'],1],['Membros',['mmss','mmii'],1],['Eliminações e drenos',['diur','evac','dreno','deb'],1],['Pele e curativos',['lpp'],1],['Controle 24 h e exames · 24 h, sem plantão · coluna ao lado do A na folha',['c24','labs'],1]];
 const SBFD=Object.fromEntries(SBF.map(f=>[f[0],f]));
 const sbCount=A=>SBF.filter(([k])=>String(sbVal(k,A)||'').trim()).length;
@@ -3311,7 +3320,7 @@ ${evPlantHTML()}
 ${evFechHTML()}
 <div class="acts"><button id="ev-ex" class="btn sec" type="button">Ver um exemplo (caso fictício)</button></div>
 ${evBackupHTML()}
-<small class="gsub">Versão do app: 31/12/2026 20:37</small>
+<small class="gsub">Versão do app: 31/12/2026 20:49</small>
 </div></section>`;
  document.getElementById('ev-pts').addEventListener('click',e=>{const md=e.target.closest('[data-pmode]');if(md){UI.pmode=md.dataset.pmode;EVMEDIT=false;EVMSEL=null;try{EVST&&EVST.setItem(UIK,JSON.stringify(UI))}catch{}renderPlantao();return}
   if(e.target.closest('#ev-mapedit')){if(EVMEDIT){EVMEDIT=false;EVMSEL=null;renderPlantao();return}EVMEDIT=true;EVMSEL=null;renderPlantao();return}
