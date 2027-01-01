@@ -501,6 +501,10 @@ body.dxv #tiles,body.dxv #legend{display:none!important}
  .evbar,.gact{bottom:calc(62px + env(safe-area-inset-bottom,0px))}
 }
 @media print{#rail{display:none!important}body{padding:0!important}}
+/* Últimas 36 h */
+.u36{margin:8px 0 0;border:1px dashed var(--line);border-radius:6px;padding:6px 10px;background:var(--card)}
+.u36>summary{cursor:pointer;font-weight:700;color:var(--noc);font-size:14px;min-height:32px;display:flex;align-items:center}
+.u36[open]>summary{margin-bottom:4px}.u36 .hint{font-size:13px;color:var(--soft);margin:4px 0 8px}
 #trn,#g-pfs,#g-mfs,#g-go,#g-sbfill2{display:none!important}.appauto{margin:.2rem 0 .6rem;padding:.5rem .7rem;border-radius:10px;border:1px dashed var(--acc,#0f766e);font-size:.92em}.appsave{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:9999;padding:16px}.appsave-b{background:var(--card,#fff);color:inherit;border-radius:14px;padding:16px;max-width:520px;width:100%;box-shadow:0 8px 30px rgba(0,0,0,.3)}.appsave-b p{margin:0 0 .8rem;word-break:break-all}body{padding-bottom:env(safe-area-inset-bottom)}</style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -2781,7 +2785,7 @@ ${evF('ev-ant','Evolução de ontem (se tiver)',E.ant,'Cole a evolução do dia 
 <div class="escg"><h3>Outros</h3><small class="gsub">Sai como “D4/5 Medicação (Iniciado no dia dd/mm)”, com o dia contado pela data da evolução.</small><div id="ev-outros">${E.outros.map((k,i)=>evRow('outros',i,k)).join('')}</div><div class="acts"><button class="btn sec" type="button" data-add="outros">+ Item</button></div></div>
 <div class="escg"><h3>ATB</h3><div id="ev-atb">${E.atb.map((k,i)=>evRow('atb',i,k)).join('')}</div><div class="acts"><button class="btn sec" type="button" data-add="atb">+ Antibiótico</button></div>
 ${evF('ev-jafez','Já fez',E.jafez,'ex.: D1/1 Cefazolina (profilaxia cirúrgica)',2)}${evF('ev-cult','Culturas',E.cult,'ex.: Não, ou uma cultura por linha',2)}${evF('ev-transf','Transfusões',E.transf,'ex.: dd/mm/aaaa: 01 CH',2)}</div>
-<div class="escg"><h3>HMA</h3>${evF('ev-hma','História',E.hma,'Texto corrido, com a evolução dia a dia.',5)}</div>
+<div class="escg"><h3>HMA</h3>${evF('ev-hma','História',E.hma,'Texto corrido, com a evolução dia a dia.',5)}${u36HTML()}</div>
 <div class="escg"><h3>Laudos de imagem</h3>${evF('ev-img','Laudos',E.img||'','Cole o laudo da TC, RM, RX, USG ou angio, com a data. Não entra no texto da evolução.',4)}<div id="ev-imgs">${imgSugHTML()}</div></div>
 <div class="escg"><h3>S</h3>${evF('ev-s','Avaliação subjetiva',E.s,'ex.: Avalio paciente em leito de UTI, estável do ponto de vista hemodinâmico…',3)}
 ${evI('ev-dieta','Dieta',E.dieta,'ex.: Dieta enteral 40 mL/h, ou Jejum para broncoscopia')}${evF('ev-lab','Exames',E.lab,'Um exame ou grupo por linha. Ex.: Hb 9,8 | Leuco 14.200 | Plaq 180 mil',3)}
@@ -2811,6 +2815,104 @@ function evUpd(){evAutoDx();try{evAutoIv()}catch{}evDxHint();evIvHint();const o=
  if(EVTR){const tb=document.getElementById('ev-trb');if(tb&&!tb.contains(document.activeElement))tb.innerHTML=evTrendBody()}
  evSave();
  const lc=document.getElementById('ev-lac');if(lc)lc.innerHTML=E.lac.length?`<div class="warn"><b>Conferir antes de copiar:</b><ul>${E.lac.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}
+// ---------- Últimas 36 h para a HMA (regras, sem IA; 01/01/2027) ----------
+// O texto colado fica só na memória da tela; nada disso é guardado no leito.
+let U36={inp:'',out:'',info:'',open:false};
+const U36ATB=/\b(meropen\w*|imipen\w*|ertapen\w*|piperacil\w*|pip[\s-]?tazo\w*|tazocin\w*|cefepim\w*|ceftriax\w*|ceftazid\w*|ceftolozan\w*|ampicil\w*|amoxicil\w*|oxacil\w*|cefazol\w*|cefalot\w*|cefurox\w*|vancomic\w*|vanco\b|teicoplan\w*|linezol\w*|daptomic\w*|polimix\w*|colistin\w*|amica[cs]\w*|gentamic\w*|metronid\w*|clindamic\w*|azitromic\w*|claritromic\w*|levoflox\w*|ciproflox\w*|moxiflox\w*|sulfametox\w*|bactrim|tigecicl\w*|doxicicl\w*|fluconaz\w*|voriconaz\w*|anidulaf\w*|micafung\w*|caspofung\w*|anfoteric\w*|aciclovir|ganciclovir|oseltamiv\w*|aztreonam|fosfomic\w*|rifamp\w*)/i;
+const U36DVA=/\b(noradren\w*|nora\b|vasopress\w*|adrenalina|epinefrina|dobutamin\w*|dopamin\w*|milrinon\w*|nitroprus\w*|nipride|nitroglic\w*|tridil|levosimend\w*|fenilefrin\w*|DVA|drogas? vasoativas?|vasopressor\w*|inotr[oó]pic\w*)/i;
+const U36SED=/\b(midazolam|propofol|dexmedetomidin\w*|precedex|cetamin\w*|quetamin\w*|ketamin\w*|fentan\w*|remifentan\w*|sufentan\w*|morfin\w*|cisatrac\w*|atracur\w*|rocur\w*|seda[cç][aã]o|sedoanalgesia|BNM|bloqueio neuromuscular|despertar di[aá]rio)/i;
+const U36V={ini:/\b(passad\w*|inserid\w*|colocad\w*|puncionad\w*|implantad\w*|instalad\w*|inici\w*|in[ií]cio|introduz\w*|associad\w*|acrescent\w*|instalad\w*|entrou|ligad\w*|prescrit\w*|come[cç]\w*)/i,sus:/\b(suspens\w*|suspend\w*|retirad\w*|desligad\w*|descontinuad\w*|encerrad\w*|finalizad\w*|termin\w*|saiu|sacad\w*|removid\w*|tirad\w*)/i,mud:/\b(trocad\w*|troca\b|substitu\w*|escalonad\w*|escalon\w*|descalon\w*|ajustad\w*|aumentad\w*|aumento|reduzid\w*|redu[cç][aã]o|desmam\w*|otimizad\w*|titulad\w*|elevad\w*|progredid\w*|modificad\w*|alterad\w*)/i};
+const U36NEG=/\b(sem|nega|negou|n[aã]o|nenhum\w*|aus[eê]ncia de|ausente)\b[^.;,]{0,18}$/i;
+// [categoria, nome curto, regex, precisa de verbo?]
+const U36C=[
+ ['via','Via aérea',/\b(IOT|intubad\w*|intuba[cç][aã]o|reintub\w*|extubad\w*|extuba[cç][aã]o|autoextuba\w*|TQT|traqueostom\w*|decanula\w*|VNI\b|CNAF|alto fluxo|TRE\b|teste de respira[cç][aã]o espont[aâ]nea|desmame ventilat[oó]rio|PSV\b)/i,false],
+ ['pcr','PCR',/\b(PCR\b|parada cardior?respirat[oó]ria|parada card[ií]aca|RCP\b|RCE\b|ROSC\b|reanima[cç][aã]o cardiopulmonar)/i,false],
+ ['atb','ATB',U36ATB,true],
+ ['dva','DVA',U36DVA,true],
+ ['sed','Sedação',U36SED,true],
+ ['disp','Dispositivo',/\b(CVC|CICC|PICC|FICC|cateter venoso central|acesso venoso central|acesso central|PAI|PIA|cateter arterial|SVD|sonda vesical|SNE|SNG|SOE|SOG|sonda nasoenteral|sonda nasog[aá]strica|dreno\w*|DVE|DLE|DVP|PIC\b|cateter de di[aá]lise|shilley|permcath|TOT|c[aâ]nula)/i,true],
+ ['proc','Procedimento',/\b(EDA|endoscopia|colonoscopia|broncoscopia|LBA|cirurgia|laparotomia|toracotomia|craniotomia|craniectomia|reabordagem|hemodi[aá]lise|\bHD\b|TRS|di[aá]lise|CRRT|hemodiafiltra\w*|paracentese|toracocentese|pun[cç][aã]o lombar|cardiovers\w*|desfibril\w*|arteriografia|angioplastia|embolizad\w*|emboliza[cç][aã]o|drenagem|curativo cir[uú]rgico|desbridamento|pronad\w*|prona[cç][aã]o|manobra de recrutamento|cateterismo)/i,false],
+ ['img','Imagem',/\b(TC\b|TCs\b|tomografia|angiotomografia|angio-?TC|RM\b|resson[aâ]ncia|RX\b|radiografia|USG\b|ultrassom|ecocardiograma|ecocardio|ECO\b|doppler|POCUS)/i,false],
+ ['cult','Cultura',/\b(hemocultura\w*|urocultura\w*|cultura\w*|HMC\b|URO\b|aspirado traqueal|swab|antibiograma|\bGram\b)/i,false],
+ ['diet','Dieta',/\b(dieta|jejum|TNE\b|TNP\b|NPT\b|nutri[cç][aã]o parenteral|nutri[cç][aã]o enteral|via oral|\bVO\b)/i,true],
+ ['tra','Transfusão',/\b(transfund\w*|transfus\w*|concentrado de hem[aá]cias|\bCH\b|\bCHAD\b|plaquetas|\bPFC\b|plasma|crioprecipitado|\bcrio\b|complexo protromb\w*)/i,false],
+ ['int','Intercorrência',/\b(intercorr[eê]ncia\w*|convuls\w*|crise convulsiva|crises? epil[eé]ptic\w*|dessatur\w*|hipotens\w*|choque\b|instabilidade|pico febril|febre|febril|hipertermia|hipoglicemi\w*|hiperglicemi\w*|sangramento|hemorragia|melena|hemat[eê]mese|enterorragia|hematoquezia|agita[cç][aã]o|agitad\w*|delirium|queda do leito|broncoaspir\w*|aspira[cç][aã]o de conte[uú]do|arritmia|\bFA\b|fibrila[cç][aã]o atrial|taquicardia|bradicardia|rebaixamento|anisocori\w*|midr[ií]ase|v[oô]mit\w*|hipercalemi\w*|hiperpotassemi\w*|oligúri\w*|olig[uú]ria|an[uú]ria|perda de acesso|perda da sonda|sa[ií]da acidental|broncoespasmo|pneumot[oó]rax|hipox\w*|piora)/i,false]
+];
+const U36ORD=['pcr','via','int','dva','sed','atb','proc','disp','img','cult','tra','diet'];
+const u36p=n=>String(n).padStart(2,'0');
+// acha data/hora num texto; ano vem do dia do leito
+function u36When(t,base){const y0=+(String(base||evToday()).slice(0,4))||new Date().getFullYear();let d=null,h=null;
+ const md=/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/.exec(t);if(md){const dd=+md[1],mm=+md[2];if(dd>=1&&dd<=31&&mm>=1&&mm<=12){let yy=md[3]?+md[3]:y0;if(yy<100)yy+=2000;if(!md[3]&&base){const bm=+String(base).slice(5,7);if(mm===12&&bm===1)yy=y0-1}d=`${yy}-${u36p(mm)}-${u36p(dd)}`}}
+ const mh=/\b(?:[àa]s\s*)?([01]?\d|2[0-3])\s*(?::|h)\s*([0-5]\d)?\s*(?:h|min)?\b/i.exec(md?t.slice(md.index+md[0].length):t);if(mh&&(/h/i.test(mh[0])||mh[0].includes(':')))h=`${u36p(+mh[1])}:${mh[2]||'00'}`;
+ return {d,h}}
+function u36Src(l){const t=l.trim();if(t.length>80)return null;const s=t.replace(/[#*:_-]/g,' ').trim();
+ if(!/^(?:(?:evolu[cç][aã]o|nota|registro|anota[cç][aã]o|passagem de plant[aã]o|plant[aã]o)\s+)?(?:d[aeo]s?\s+)?(?:enferm|enf\b|t[eé]c|m[eé]dic|plantonista|intensivista|diarista|residente|fisio|nutri|fono|dr\.?|dra\.?)/i.test(s))return null;
+ if(/fisio/i.test(s))return 'Fisio';if(/nutri/i.test(s))return 'Nutri';if(/fono/i.test(s))return 'Fono';if(/enferm|enf\b|t[eé]c/i.test(s))return 'Enf.';return 'Méd.'}
+function u36Clauses(line){const out=[];for(const s of line.split(/(?<=[.;!?])\s+|\s*;\s*|\s+-\s+|\s*\|\s*/)){const x=s.trim();if(!x)continue;
+  if(x.length>170){let a=x.split(/,\s+(?=(?:com|sendo|sem|e|mas|por|após|apos|porém|porem|evoluindo|mantendo|iniciad\w*|suspens\w*|realizad\w*|colhid\w*|passad\w*|retirad\w*)\b)/i);for(const y of a)if(y.trim())out.push(y.trim())}else out.push(x)}return out}
+function u36Neg(c,m){return U36NEG.test(c.slice(0,m.index))||/\b(sem|nega)\s+(intercorr|altera)/i.test(c)&&m[0].toLowerCase().startsWith('intercorr')}
+function u36Key(cat,c,m){let v=U36V.sus.test(c)?'sus':U36V.ini.test(c)?'ini':U36V.mud.test(c)?'mud':'';if(cat==='cult')v=/positiv|crescimento|isolad|parcial|gram|sens[ií]vel|resistente|negativ|resultado/i.test(c)?'res':'col';return cat+'|'+m[1].toLowerCase().replace(/[^a-z0-9çãõáéíóú]/g,'').slice(0,6)+'|'+v}
+function u36Tidy(c){let x=c.replace(/^[\s>*•·#-]+/,'').replace(/^(?:paciente|pcte|pct|pt)\s+/i,'').replace(/\s+/g,' ').trim().replace(/[.;,:\s]+$/,'');
+ if(x.length>160){x=x.slice(0,157).replace(/\s+\S*$/,'')+'…'}return x?x[0].toUpperCase()+x.slice(1):x}
+// principal: devolve {itens, texto, info}
+function u36Build(txt,P){P=P||E;const base=P.dia||evToday();const L=String(txt||'').replace(/\r/g,'').split('\n');
+ let src='',cd=null,ch=null,night=false,ord=0;const nx=d=>{const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+1);return x.toISOString().slice(0,10)};const it=[],seen=new Map();
+ for(const raw of L){const line=raw.trim();if(!line)continue;const s=u36Src(line);const w=u36When(line,base);
+  if(s){src=s;night=/noit|notur/i.test(line);if(w.d)cd=w.d;ch=w.h||null;if(line.length<60)continue}
+  else if(w.d&&line.length<40&&!U36C.some(([,,r])=>r.test(line))){cd=w.d;ch=w.h||ch;continue}
+  for(const c of u36Clauses(line)){const wc=u36When(c,base);let d=wc.d||cd;const h=wc.h||(wc.d?null:ch);if(!wc.d&&d&&night&&wc.h&&+wc.h.slice(0,2)<7)d=nx(d);
+   if(/\b(sem intercorr[eê]ncias?|sem altera[cç][oõ]es|nada digno de nota|\bNDN\b|mant[eé]m-se est[aá]vel)\b/i.test(c)&&c.length<60)continue;
+   let best=null;for(const [cat,nm,re,needV] of U36C){const m=re.exec(c);if(!m)continue;
+    const verb=U36V.ini.test(c)||U36V.sus.test(c)||U36V.mud.test(c);
+    if(needV&&!verb&&!(cat==='diet'&&/jejum|pausad|NPT|TNP|parenteral/i.test(c)))continue;
+    if(cat==='int'&&u36Neg(c,m))continue;if(cat==='img'&&!/\b(realizad\w*|feit[ao]s?|mostr\w*|evidenci\w*|sem altera|laudo|solicitad\w*|\bcom\b|revelou|visualiz\w*|achado|:)/i.test(c))continue;
+    if(cat==='cult'&&!/(colhid\w*|coletad\w*|positiv\w*|negativ\w*|crescimento|isolad\w*|resultado|parcial|\bcom\b|sensível|sensivel|resistente|\bGram)/i.test(c))continue;
+    if(cat==='via'&&/^(PSV|VNI|CNAF|alto fluxo)/i.test(m[1])&&!verb&&!/\b(em|para|iniciad\w*|colocad\w*)\b/i.test(c))continue;
+    best=best||[cat,nm,m]}
+   if(!best)continue;const [cat,nm,m]=best;const k=u36Key(cat,c,m)+'|'+(d||'');
+   if(seen.has(k)){const o=seen.get(k);if(src&&!o.src.includes(src))o.src.push(src);continue}
+   const o={d,h,cat,nm,src:src?[src]:[],t:u36Tidy(c),o:ord++};seen.set(k,o);it.push(o)}}
+ // 36 h: se houver data e hora, corta o que for mais antigo que 36 h antes do último registro
+ const ts=o=>o.d?Date.parse(o.d+'T'+(o.h||'12:00')+':00'):null;const mx=Math.max(...it.map(ts).filter(x=>x!=null),-Infinity);
+ const keep=it.filter(o=>{const t=ts(o);return t==null||!isFinite(mx)||mx-t<=48*3600e3});
+ keep.sort((a,b)=>{const ta=ts(a),tb=ts(b);if(ta!=null&&tb!=null&&ta!==tb)return ta-tb;if(ta!=null&&tb==null)return -1;if(tb!=null&&ta==null)return 1;return a.o-b.o});
+ // texto corrido por dia
+ const byD=new Map();for(const o of keep){const k=o.d||'';if(!byD.has(k))byD.set(k,[]);byD.get(k).push(o)}
+ const parts=[];for(const [d,arr] of byD){const low=x=>/^[A-ZÀ-Ú][a-zà-ú]/.test(x)?x[0].toLowerCase()+x.slice(1):x;const bits=arr.map((o,ix)=>ix?low(o.t):o.t);const lab=d?`${d.slice(8,10)}/${d.slice(5,7)}`:'Sem data';parts.push(`${lab}: ${bits.join('; ')}.`)}
+ // comparar com a evolução guardada do leito
+ const info=[];const have=(P.atb||[]).map(a=>String(a.n||'')).join(' ');const ment=new Set();for(const l of L){let m,re=new RegExp(U36ATB.source,'gi');while((m=re.exec(l)))ment.add(m[1].toLowerCase().slice(0,6))}
+ const haveK=new Set();{let m,re=new RegExp(U36ATB.source,'gi');while((m=re.exec(have)))haveK.add(m[1].toLowerCase().slice(0,6))}
+ const newA=[...ment].filter(x=>!haveK.has(x)),notA=[...haveK].filter(x=>!ment.has(x));
+ const nm=k=>{const m=new RegExp('\\b('+k+'\\w*)','i').exec(String(txt)+' '+have);return m?m[1][0].toUpperCase()+m[1].slice(1).toLowerCase():k};
+ if(newA.length)info.push(`ATB citado nas evoluções e que não está na sua: ${newA.map(nm).join(', ')}.`);
+ if(notA.length&&ment.size)info.push(`ATB da sua evolução que as outras não citam: ${notA.map(nm).join(', ')}.`);
+ return {itens:keep,texto:parts.join('\n'),info:info.join(' ')}}
+function u36HTML(){if(U36.for&&U36.for!==E)U36={inp:'',out:'',info:'',open:false};U36.for=E;const n=U36.out?U36.out.split('\n').filter(Boolean).length:0;
+ return `<details class="u36"${U36.open?' open':''} id="ev-36"><summary>Últimas 36 h: resumir as evoluções de outros plantões para a HMA</summary>
+ <p class="hint">Cole aqui as evoluções de médicos e enfermeiros desde o seu último plantão, sem nome do paciente. O app tira só o que muda a história (IOT, PCR, ATB, DVA, sedação, dispositivos, procedimentos, exames, culturas, dieta, transfusão, intercorrências), em ordem de data e hora. O texto colado não fica guardado.</p>
+ <label class="fld"><span>Evoluções coladas</span><textarea id="ev-36in" rows="5" placeholder="ex.: Evolução enfermagem noite 31/12&#10;Às 03h dessaturou, aumentada FiO2 para 50%…">${esc(U36.inp)}</textarea></label>
+ <div class="acts"><button type="button" class="btn" id="ev-36go">Resumir</button><button type="button" class="btn sec" id="ev-36clr"${U36.inp||U36.out?'':' disabled'}>Limpar</button></div>
+ <div id="ev-36res"${U36.out||U36.info?'':' hidden'}><label class="fld"><span>Resumo para a HMA (pode editar antes)</span><textarea id="ev-36out" rows="${Math.min(8,Math.max(3,n+1))}">${esc(U36.out)}</textarea></label>
+ ${U36.info?`<p class="hint" id="ev-36info">${esc(U36.info)}</p>`:''}
+ <div class="acts"><button type="button" class="btn" id="ev-36add"${U36.out.trim()?'':' disabled'}>Acrescentar à HMA</button></div></div>
+ <p class="hint" id="ev-36msg" role="status"></p></details>`}
+function u36Bind(){const i=document.getElementById('ev-36in'),o=document.getElementById('ev-36out'),d=document.getElementById('ev-36');
+ if(d)d.addEventListener('toggle',()=>{U36.open=d.open});
+ if(i)i.addEventListener('input',()=>{U36.inp=i.value;const c=document.getElementById('ev-36clr');if(c)c.disabled=!(U36.inp||U36.out)});
+ if(o)o.addEventListener('input',()=>{U36.out=o.value;const a=document.getElementById('ev-36add');if(a)a.disabled=!U36.out.trim()})}
+function u36Click(t){const msg=s=>{const m=document.getElementById('ev-36msg');if(m)m.textContent=s};
+ if(t.id==='ev-36go'){const r=u36Build(U36.inp,E);U36.out=r.texto;U36.info=r.info;U36.open=true;
+  const box=document.getElementById('ev-36');if(box){const tmp=document.createElement('div');tmp.innerHTML=u36HTML();box.replaceWith(tmp.firstElementChild);u36Bind()}
+  msg(U36.inp.trim()?(r.itens.length?`Achei ${r.itens.length} ${r.itens.length===1?'acontecimento':'acontecimentos'}. Confira e edite antes de acrescentar.`:'Não achei nada que mude a história nesse texto.'):'Cole as evoluções primeiro.');return true}
+ if(t.id==='ev-36clr'){U36={inp:'',out:'',info:'',open:true};const box=document.getElementById('ev-36');if(box){const tmp=document.createElement('div');tmp.innerHTML=u36HTML();box.replaceWith(tmp.firstElementChild);u36Bind()}return true}
+ if(t.id==='ev-36add'){const add=U36.out.trim();if(!add)return true;const cur0=String(E.hma||'').replace(/\s+$/,'');
+  if(cur0.includes(add)){msg('Esse resumo já está na HMA.');return true}
+  E.hma=(cur0?cur0+'\n':'')+add;const h=document.getElementById('ev-hma');if(h){h.value=E.hma;h.dispatchEvent(new Event('input'))}
+  U36={inp:'',out:'',info:'',open:false};const box=document.getElementById('ev-36');if(box){const tmp=document.createElement('div');tmp.innerHTML=u36HTML();box.replaceWith(tmp.firstElementChild);u36Bind()}
+  const m=document.getElementById('ev-36msg');if(m)m.textContent='';const em=document.getElementById('ev-msg');if(em)em.textContent='Resumo das últimas 36 h acrescentado no fim da HMA. O que já estava lá ficou.';
+  if(typeof evUpd==='function')evUpd();if(typeof evSave==='function')evSave();return true}
+ return false}
+
 function evBind(){
  const tx=(id,set)=>{const el=document.getElementById(id);if(el)el.addEventListener('input',()=>{set(el.value);evUpd()})};
  {let at=0;tx('ev-ant',v=>{E.ant=v;clearTimeout(at);const P=E;at=setTimeout(()=>{if(E!==P)return;if(evAntAuto()&&cur==='evolucao'){renderEvo();document.getElementById('ev-msg')?.scrollIntoView({block:'center'})}},700)})}{const a=document.getElementById('ev-ant');if(a)a.addEventListener('paste',e=>{try{const h=e.clipboardData&&e.clipboardData.getData('text/html');if(!h)return;const F=negFrags(h);if(!F.length)return;E.bold=F;negLearn(F);evSave()}catch{}})}tx('ev-rot',v=>{E.rot=v;const i=PTS.indexOf(E);const c=document.querySelector(`.evpt[data-pt="${i}"]`);if(c)c.firstChild.textContent=evLab(E,i);const bl=document.getElementById('ev-barlab');if(bl)bl.textContent=evLab(E,i)});tx('ev-livre',v=>E.livre=v);tx('ev-uti',v=>E.uti=v);tx('ev-adm',v=>E.adm=v);tx('ev-ih',v=>E.ih=v);tx('ev-dia',v=>{const o=E.dia;E.dia=v||evToday();if(o!==E.dia&&E.hist)delete E.hist[o]});tx('ev-cdia',v=>E.cdia=v);
@@ -2818,7 +2920,8 @@ function evBind(){
  {const ib=document.getElementById('ev-imgs');if(ib)ib.addEventListener('click',e=>{const b=e.target.closest('[data-imgok]');if(b){imgConfirm(b.dataset.imgok);return}if(e.target.id==='ev-imgai')imgAI()})}tx('ev-iv',v=>{E.iv=v;if(v!==E.ivAutoFull)E.ivMode='manual'});tx('ev-dx',v=>{E.dx=v;E.dxMode=v.trim()&&v.trim()===String(E.dxAuto||'').trim()?'auto':'manual'});
  for(const [k] of EVHMP)tx('ev-h-'+k,v=>E.hmp[k]=v);for(const [k] of EVMED)tx('ev-m-'+k,v=>E.med[k]=v);for(const [k] of EVCT)tx('ev-c-'+k,v=>E.ctrl[k]=v);for(const [k] of EVVM)tx('ev-v-'+k,v=>E.vm[k]=v);{const up=()=>{const e=document.getElementById('ev-vmcalc');if(e)e.innerHTML=vmCalcHTML()};for(const [k] of EVVM){const el=document.getElementById('ev-v-'+k);if(el)el.addEventListener('input',up)}const lb=document.getElementById('ev-lab');if(lb)lb.addEventListener('input',up)}for(const [k] of EVO)tx('ev-o-'+k,v=>{E.o[k]=v;evOyBtn(k)});for(const [k] of EVMT)tx('ev-t-'+k,v=>E.metas[k]=v);
  const root=view.querySelector('.evo');
-root.addEventListener('click',e=>{const t=e.target;if(t.id==='ev-ivauto'){E.ivMode='auto';evAutoIv();const el=document.getElementById('ev-iv');if(el)el.value=E.iv;evUpd();evSave();return}if(t.id==='ev-dxauto'){E.dxMode='auto';E.dx='';E.dxAuto='';const el=document.getElementById('ev-dx');if(el)el.value='';evUpd();evSave();return}const yb=t.closest('[data-oy]');if(yb){const k=yb.dataset.oy,y=evYo(k),cur=String(E.o[k]||'').trim(),box=document.getElementById('ev-oy-'+k);if(!y)return;
+ u36Bind();
+root.addEventListener('click',e=>{const t=e.target;if(u36Click(t))return;if(t.id==='ev-ivauto'){E.ivMode='auto';evAutoIv();const el=document.getElementById('ev-iv');if(el)el.value=E.iv;evUpd();evSave();return}if(t.id==='ev-dxauto'){E.dxMode='auto';E.dx='';E.dxAuto='';const el=document.getElementById('ev-dx');if(el)el.value='';evUpd();evSave();return}const yb=t.closest('[data-oy]');if(yb){const k=yb.dataset.oy,y=evYo(k),cur=String(E.o[k]||'').trim(),box=document.getElementById('ev-oy-'+k);if(!y)return;
    if(!cur){E.o[k]=y;const el=document.getElementById('ev-o-'+k);if(el){el.value=y;el.focus();try{el.setSelectionRange(y.length,y.length)}catch{}}evOyBtn(k);evUpd();evSave();return}
    if(box){box.hidden=false;box.innerHTML=`<p><small>Ontem:</small> ${esc(y)}</p><div class="acts"><button type="button" class="btn sec" data-oyc="use" data-k="${k}">Trocar pelo de ontem</button><button type="button" class="btn sec" data-oyc="keep" data-k="${k}">Manter o de hoje</button></div>`}return}
    const yc=t.closest('[data-oyc]');if(yc){const k=yc.dataset.k,box=document.getElementById('ev-oy-'+k);if(yc.dataset.oyc==='use'){const y=evYo(k);E.o[k]=y;const el=document.getElementById('ev-o-'+k);if(el){el.value=y;el.focus()}evOyBtn(k);evUpd();evSave()}if(box){box.hidden=true;box.innerHTML=''}return}
@@ -3358,7 +3461,7 @@ ${evPlantHTML()}
 ${evFechHTML()}
 <div class="acts"><button id="ev-ex" class="btn sec" type="button">Ver um exemplo (caso fictício)</button></div>
 ${evBackupHTML()}
-<small class="gsub">Versão do app: 31/12/2026 21:04</small>
+<small class="gsub">Versão do app: 31/12/2026 21:10</small>
 </div></section>`;
  document.getElementById('ev-pts').addEventListener('click',e=>{const md=e.target.closest('[data-pmode]');if(md){UI.pmode=md.dataset.pmode;EVMEDIT=false;EVMSEL=null;try{EVST&&EVST.setItem(UIK,JSON.stringify(UI))}catch{}renderPlantao();return}
   if(e.target.closest('#ev-mapedit')){if(EVMEDIT){EVMEDIT=false;EVMSEL=null;renderPlantao();return}EVMEDIT=true;EVMSEL=null;renderPlantao();return}
