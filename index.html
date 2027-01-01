@@ -468,10 +468,44 @@ body.dxv #tiles,body.dxv #legend{display:none!important}
  html.skA body.pac .evbar{border-width:1px;border-radius:4px;padding:6px 10px}
  html.skA body.pac .evtab{font-size:13px}html.skA body.pac .evtab th,html.skA body.pac .evtab td{padding:5px 7px}
 }
+
+/* ===== Menu lateral (opção 1, 31/12) ===== */
+#rail{--rb:light-dark(#14304f,#0a1520);--rh:light-dark(#2a5687,#1d3a5c);position:fixed;z-index:25;background:var(--rb);display:flex}
+#rail .rl{font:inherit;font-size:12px;font-weight:600;color:#c6d4e3;background:none;border:0;border-radius:10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0;-webkit-tap-highlight-color:transparent}
+#rail .rl:hover{color:#fff;background:rgba(255,255,255,.08)}
+#rail .rl[aria-current=true]{background:var(--rh);color:#fff}
+#rail .rl:focus-visible{outline:3px solid #8cbcf0;outline-offset:1px}
+#rail .rlh{color:#fff;font-size:13px}
+#tabs .topt{display:none}
+@media(min-width:1000px){
+ #rail{left:0;top:0;bottom:0;width:84px;flex-direction:column;align-items:center;gap:6px;padding:14px 0;overflow:auto}
+ #rail .rlh{margin-bottom:10px}
+ #rail .rl{width:68px;min-height:58px;flex:none}
+ body{padding-left:84px}
+ html.skA body.pac{padding-left:294px}
+ html.skA body.pac .beds{left:84px}
+ html.skA body.pac:not(.leito){padding-left:84px}
+ html.skA body.pac:not(.leito) .beds{display:none}
+ body:not(.pac)>header.band{padding-left:max(3vw,16px)}
+ html.skA body.pac .evmw{grid-template-columns:1fr}
+ html.skA body.pac .evmdet{position:static}
+ html.skA body.pac .evmdet dl{grid-template-columns:110px minmax(0,1fr) 110px minmax(0,1fr)}
+}
+@media(max-width:999.98px){
+ #rail{left:0;right:0;bottom:0;height:calc(60px + env(safe-area-inset-bottom,0px));padding:0 4px env(safe-area-inset-bottom,0px);border-top:1px solid rgba(255,255,255,.12);justify-content:space-around;align-items:stretch}
+ #rail .rlh{display:none}
+ #rail .rl{flex:1 1 0;min-width:0;font-size:11.5px;margin:4px 2px;border-radius:8px}
+ #rail .rl span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+ body{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+ .evtrend{bottom:calc(60px + env(safe-area-inset-bottom,0px))}
+ .evbar,.gact{bottom:calc(62px + env(safe-area-inset-bottom,0px))}
+}
+@media print{#rail{display:none!important}body{padding:0!important}}
 #trn,#g-pfs,#g-mfs,#g-go,#g-sbfill2{display:none!important}.appauto{margin:.2rem 0 .6rem;padding:.5rem .7rem;border-radius:10px;border:1px dashed var(--acc,#0f766e);font-size:.92em}.appsave{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:9999;padding:16px}.appsave-b{background:var(--card,#fff);color:inherit;border-radius:14px;padding:16px;max-width:520px;width:100%;box-shadow:0 8px 30px rgba(0,0,0,.3)}.appsave-b p{margin:0 0 .8rem;word-break:break-all}body{padding-bottom:env(safe-area-inset-bottom)}</style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
+<nav id="rail" aria-label="Menu"><b class="rlh">UTI</b><button type="button" class="rl" data-v="plantao" aria-current="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg><span>Plantão</span></button><button type="button" class="rl" data-v="consulta" aria-current="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg><span>Consulta</span></button><button type="button" class="rl" data-v="escalas" aria-current="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M7 16V9M12 16V5M17 16v-4"/></svg><span>Escalas</span></button><button type="button" class="rl" data-v="calculadoras" aria-current="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 12h2M13 12h2M9 16h2M13 16h2"/></svg><span>Cálculos</span></button><button type="button" class="rl" data-v="protocolos" aria-current="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18"/></svg><span>Protocolos</span></button></nav>
 <header class="band"><div class="wrap">
 <h1>NANDA-I na UTI</h1>
 <p class="sub">Diagnósticos NANDA-I 2024–2026 com prescrições, POCUS, monitorização e meta NOC, em 53 quadros de UTI e bundles de dispositivos, revisados pelas diretrizes mais recentes.</p>
@@ -1904,6 +1938,10 @@ document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.cl
  const v=b.dataset.v==='quadros'||b.dataset.v==='consulta'?(lastQ||'motivos'):b.dataset.v;
  if(location.hash!=='#'+v)location.hash=v;else{cur=v;render()}
  if(b.dataset.v!=='quadros')view.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})});
+document.getElementById('rail').addEventListener('click',e=>{const b=e.target.closest('.rl');if(!b)return;if(Q){q.value='';Q='';clr.hidden=true}
+ const v=b.dataset.v==='consulta'?(lastQ||'motivos'):b.dataset.v;
+ if(location.hash!=='#'+v)location.hash=v;else{cur=v;render()}
+ scrollTo({top:0})});
 const ERR={not_granted:'A geração precisa da sua permissão para usar o Claude. Recarregue a página para ver o pedido de novo.',sampling_disabled:'O Claude não está disponível nesta conta.',rate_limited:'Muitos pedidos ou limite de uso atingido. Espere um pouco e tente de novo.',session_expired:'Sua sessão expirou. Entre de novo no Claude e tente outra vez.',refused:'O Claude não respondeu a este caso. Revise o texto e tente de novo.',invalid_json:'A resposta veio incompleta. Tente de novo.',prompt_too_large:'O texto ficou longo demais. Encurte os campos.',empty_completion:'A resposta veio vazia. Tente de novo.'};
 function renderGen(){
  view.innerHTML=`<section class="band sec-h" style="--c:var(--noc);--f:var(--nocF)"><div class="wrap"><span class="kicker">Paciente · ${esc(evLab(E,PTS.indexOf(E)))}</span><h2>SBAR e dados do paciente</h2><p>Escreva ou cole a história, os sinais vitais, o controle das últimas 24 h (sinais vitais, balanço hídrico e diurese), os exames laboratoriais e o exame físico. Inclui as escalas Braden, EVARUCI, Cubbin e Jackson, Morse, CPOT, BPS, PAINAD, RASS, CAM-ICU, ICDSC, NIHSS, FOUR, MRC e A-DIVA com soma automática e o checklist de metas do dia. Não precisa preencher tudo. Neste app, a folha do SBAR se preenche pelos campos. Os diagnósticos e as prescrições de enfermagem ficam na aba Evolução, por regras.</p><p><b>São sugestões para o enfermeiro revisar e decidir.</b> Não substituem a avaliação clínica nem o julgamento de quem cuida do paciente.</p></div></section>
@@ -3320,7 +3358,7 @@ ${evPlantHTML()}
 ${evFechHTML()}
 <div class="acts"><button id="ev-ex" class="btn sec" type="button">Ver um exemplo (caso fictício)</button></div>
 ${evBackupHTML()}
-<small class="gsub">Versão do app: 31/12/2026 20:49</small>
+<small class="gsub">Versão do app: 31/12/2026 21:04</small>
 </div></section>`;
  document.getElementById('ev-pts').addEventListener('click',e=>{const md=e.target.closest('[data-pmode]');if(md){UI.pmode=md.dataset.pmode;EVMEDIT=false;EVMSEL=null;try{EVST&&EVST.setItem(UIK,JSON.stringify(UI))}catch{}renderPlantao();return}
   if(e.target.closest('#ev-mapedit')){if(EVMEDIT){EVMEDIT=false;EVMSEL=null;renderPlantao();return}EVMEDIT=true;EVMSEL=null;renderPlantao();return}
@@ -3411,7 +3449,7 @@ function render(){view.classList.remove('evside');
  for(const t of tiles.querySelectorAll('.tile')){const on=!Q&&t.dataset.id===cur;t.setAttribute('aria-current',String(on));if(on){const d=t.closest('details');if(d&&!d.open)d.open=true}}
  const tool=TOOLS.includes(cur)&&Q.trim().length<2;document.body.classList.toggle('tool',tool);
  for(const b of document.querySelectorAll('#tabs .sub .tab'))b.setAttribute('aria-current',String(Q.trim()?b.dataset.v==='quadros':b.dataset.v===(TOOLS.includes(cur)?(pKey(cur)?'protocolos':cur):'quadros')));
- {const PAC=['evolucao','gerar','lpp'];const grp=Q.trim()?'consulta':(cur==='plantao'||PAC.includes(cur))?'plantao':'consulta';for(const b of document.querySelectorAll('#tabs .topt'))b.setAttribute('aria-current',String(b.dataset.v===grp));document.getElementById('subpac').hidden=!(PAC.includes(cur)&&!Q.trim());document.getElementById('subcons').hidden=grp!=='consulta';document.body.classList.toggle('pac',grp==='plantao');document.body.classList.toggle('leito',PAC.includes(cur)&&!Q.trim());evPacl();evSideUpd()}
+ {const PAC=['evolucao','gerar','lpp'];const grp=Q.trim()?'consulta':(cur==='plantao'||PAC.includes(cur))?'plantao':'consulta';for(const b of document.querySelectorAll('#tabs .topt'))b.setAttribute('aria-current',String(b.dataset.v===grp));document.getElementById('subpac').hidden=!(PAC.includes(cur)&&!Q.trim());document.getElementById('subcons').hidden=grp!=='consulta';document.body.classList.toggle('pac',grp==='plantao');{const rk=grp==='plantao'?'plantao':(!Q.trim()&&TOOLS.includes(cur)&&(pKey(cur)||['escalas','calculadoras'].includes(cur)))?(pKey(cur)?'protocolos':cur):'consulta';for(const r of document.querySelectorAll('#rail .rl'))r.setAttribute('aria-current',String(r.dataset.v===rk))}document.body.classList.toggle('leito',PAC.includes(cur)&&!Q.trim());evPacl();evSideUpd()}
  document.getElementById('sobre').hidden=!(tool&&cur==='fontes');
  if(!TOOLS.includes(cur))lastQ=cur;if(S.some(x=>x.id===cur))lastQuadro=cur;document.body.classList.toggle('dxv',(cur==='diagnosticos'||cur==='motivos')&&!Q.trim());{const a=document.getElementById('qm-dx'),b=document.getElementById('qm-q'),c=document.getElementById('qm-mot');if(c)c.setAttribute('aria-current',String(cur==='motivos'));if(a&&b){a.setAttribute('aria-current',String(cur==='diagnosticos'));b.setAttribute('aria-current',String(S.some(x=>x.id===cur)));b.href='#'+(lastQuadro||ORD[0].id)}}
  if(cur==='diagnosticos'&&Q.trim().length<2){renderDx();return}
