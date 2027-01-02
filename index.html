@@ -2884,9 +2884,10 @@ const U36C=[
  ['cult','Cultura',/\b(hemocultura\w*|urocultura\w*|cultura\w*|HMC\b|URO\b|aspirado traqueal|swab|antibiograma|\bGram\b)/i,false],
  ['diet','Dieta',/\b(dieta|jejum|TNE\b|TNP\b|NPT\b|nutri[cç][aã]o parenteral|nutri[cç][aã]o enteral|via oral|\bVO\b)/i,true],
  ['tra','Transfusão',/\b(transfund\w*|transfus\w*|concentrado de hem[aá]cias|\bCH\b|\bCHAD\b|plaquetas|\bPFC\b|plasma|crioprecipitado|\bcrio\b|complexo protromb\w*)/i,false],
+ ['pend','Pendência',/\b(aguard\w*|pend[eê]ncia\w*|parecer\w*|interconsulta\w*|CTBMF|bucomaxilo\w*|buco-?maxilo\w*|neurocirurgia|ortopedia|cirurgia (?:geral|vascular|tor[aá]cica|pl[aá]stica)|equipe d[ae]|abordagem cir[uú]rgica|indica[cç][aã]o (?:cir[uú]rgica|de cirurgia)|programad[oa]s? para|agendad\w*|solicitad\w*|vaga de|transfer[eê]ncia para)/i,false],
  ['int','Intercorrência',/\b(intercorr[eê]ncia\w*|convuls\w*|crise convulsiva|crises? epil[eé]ptic\w*|dessatur\w*|hipotens\w*|choque\b|instabilidade|pico febril|febre|febril|hipertermia|hipoglicemi\w*|hiperglicemi\w*|sangramento|hemorragia|melena|hemat[eê]mese|enterorragia|hematoquezia|agita[cç][aã]o|agitad\w*|delirium|queda do leito|broncoaspir\w*|aspira[cç][aã]o de conte[uú]do|arritmia|\bFA\b|fibrila[cç][aã]o atrial|taquicardia|bradicardia|rebaixamento|anisocori\w*|midr[ií]ase|v[oô]mit\w*|hipercalemi\w*|hiperpotassemi\w*|oligúri\w*|olig[uú]ria|an[uú]ria|perda de acesso|perda da sonda|sa[ií]da acidental|broncoespasmo|pneumot[oó]rax|hipox\w*|piora)/i,false]
 ];
-const U36ORD=['pcr','via','int','dva','sed','atb','proc','disp','img','cult','tra','diet'];
+const U36ORD=['pcr','via','int','dva','sed','atb','proc','disp','img','cult','tra','diet','pend'];
 const u36p=n=>String(n).padStart(2,'0');
 // acha data/hora num texto; ano vem do dia do leito
 function u36When(t,base){const y0=+(String(base||evToday()).slice(0,4))||new Date().getFullYear();let d=null,h=null;
@@ -2896,17 +2897,29 @@ function u36When(t,base){const y0=+(String(base||evToday()).slice(0,4))||new Dat
 function u36Src(l){const t=l.trim();if(t.length>80)return null;const s=t.replace(/[#*:_-]/g,' ').trim();
  if(!/^(?:(?:evolu[cç][aã]o|nota|registro|anota[cç][aã]o|passagem de plant[aã]o|plant[aã]o)\s+)?(?:d[aeo]s?\s+)?(?:enferm|enf\b|t[eé]c|m[eé]dic|plantonista|intensivista|diarista|residente|fisio|nutri|fono|dr\.?|dra\.?)/i.test(s))return null;
  if(/fisio/i.test(s))return 'Fisio';if(/nutri/i.test(s))return 'Nutri';if(/fono/i.test(s))return 'Fono';if(/enferm|enf\b|t[eé]c/i.test(s))return 'Enf.';return 'Méd.'}
+const u36N=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+// linha que é só título de seção (# HMA, EXAMES:, INTERCORRÊNCIAS/OBSERVAÇÕES, S:)
+function u36Head(line){const t=line.trim();let m=/^#+\s*([^:]{1,60}?)\s*:?\s*(.*)$/.exec(t);if(m)return {h:m[1],rest:m[2]};
+ m=/^([A-Za-zÀ-ú][A-Za-zÀ-ú\/ .()-]{0,50}?)\s*:\s*(.*)$/.exec(t);if(m&&(m[1]===m[1].toUpperCase()&&/[A-ZÀ-Ú]{2}/.test(m[1])||/^(S|O|A|P|D|HD|HMA|HDA|CD|CONDUTA|PLANO|EXAMES?|LAB|IMAGEM|DIETA|ATB|DVA|DISPOSITIVOS|SINAIS VITAIS|SSVV|CONTROLES)$/i.test(m[1].trim()))&&!/\d/.test(m[1]))return {h:m[1],rest:m[2]};
+ const L=t.replace(/[^A-Za-zÀ-ú]/g,'');if(L.length>=4&&t.length<=60&&L===L.toUpperCase()&&!/[.;]$/.test(t))return {h:t,rest:''};return null}
+// seções que repetem a história: ficam de fora
+const U36SKIP=/^(hma|hda|hist[oó]ria|hist[oó]rico|antecedentes?|comorbidades?|app|hpp|alergias?|muc|medica[cç][oõ]es (em uso|de uso)|medicamentos em uso|h[aá]bitos|diagn[oó]sticos?|hip[oó]teses?( diagn[oó]sticas)?|hd|d|problemas|lista de problemas|motivo( d[aeo] interna[cç][aã]o| de internamento)?|id|identifica[cç][aã]o)$/i;
+// frase sobre o que houve antes da UTI (origem, admissão)
+const U36OLD=/\b(da origem|na origem|de origem|hospital de origem|servi[cç]o de origem|na admiss[aã]o|[aà] admiss[aã]o|admitid[oa]|deu entrada|trazid[oa]|transferid[oa] d[eoa]|previamente|pr[eé]-?hospitalar|no PS\b|no pronto[- ]socorro|na emerg[eê]ncia)\b/i;
+function u36Seen(c,hma){const ws=[...new Set(u36N(c).split(/[^a-z0-9]+/).filter(w=>w.length>=5))];if(ws.length<3)return false;const H=u36N(hma);return ws.filter(w=>H.includes(w)).length/ws.length>=0.7}
 function u36Clauses(line){const out=[];for(const s of line.split(/(?<=[.;!?])\s+|\s*;\s*|\s+-\s+|\s*\|\s*/)){const x=s.trim();if(!x)continue;
   if(x.length>170){let a=x.split(/,\s+(?=(?:com|sendo|sem|e|mas|por|após|apos|porém|porem|evoluindo|mantendo|iniciad\w*|suspens\w*|realizad\w*|colhid\w*|passad\w*|retirad\w*)\b)/i);for(const y of a)if(y.trim())out.push(y.trim())}else out.push(x)}return out}
 function u36Neg(c,m){return U36NEG.test(c.slice(0,m.index))||/\b(sem|nega)\s+(intercorr|altera)/i.test(c)&&m[0].toLowerCase().startsWith('intercorr')}
 function u36Key(cat,c,m){let v=U36V.sus.test(c)?'sus':U36V.ini.test(c)?'ini':U36V.mud.test(c)?'mud':'';if(cat==='cult')v=/positiv|crescimento|isolad|parcial|gram|sens[ií]vel|resistente|negativ|resultado/i.test(c)?'res':'col';return cat+'|'+m[1].toLowerCase().replace(/[^a-z0-9çãõáéíóú]/g,'').slice(0,6)+'|'+v}
-function u36Tidy(c){let x=c.replace(/^[\s>*•·#-]+/,'').replace(/^(?:paciente|pcte|pct|pt)\s+/i,'').replace(/\s+/g,' ').trim().replace(/[.;,:\s]+$/,'');
+function u36Tidy(c){let x=c.replace(/^[\s>*•·#–—-]+/,'').replace(/^\d+[.)]\s+/,'').replace(/^(?:paciente|pcte|pct|pt)\s+/i,'').replace(/\s+/g,' ').trim().replace(/[.;,:\s]+$/,'');
  if(x.length>160){x=x.slice(0,157).replace(/\s+\S*$/,'')+'…'}return x?x[0].toUpperCase()+x.slice(1):x}
 // principal: devolve {itens, texto, info}
 function u36Build(txt,P){P=P||E;const base=P.dia||evToday();const L=String(txt||'').replace(/\r/g,'').split('\n');
- let src='',cd=null,ch=null,night=false,ord=0;const nx=d=>{const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+1);return x.toISOString().slice(0,10)};const it=[],seen=new Map();
- for(const raw of L){const line=raw.trim();if(!line)continue;const s=u36Src(line);const w=u36When(line,base);
-  if(s){src=s;night=/noit|notur/i.test(line);if(w.d)cd=w.d;ch=w.h||null;if(line.length<60)continue}
+ let src='',cd=null,ch=null,night=false,ord=0,skipSec=false,nOld=0;const nx=d=>{const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+1);return x.toISOString().slice(0,10)};const it=[],seen=new Map();
+ for(const raw of L){let line=raw.trim();if(!line)continue;const s=u36Src(line);const w=u36When(line,base);
+  if(!s){const hd=u36Head(line);if(hd){skipSec=U36SKIP.test(hd.h.trim());if(!hd.rest)continue;if(hd.h.trim().length>4)line=hd.rest}}
+  if(skipSec&&!s)continue;
+  if(s){src=s;skipSec=false;night=/noit|notur/i.test(line);if(w.d)cd=w.d;ch=w.h||null;if(line.length<60)continue}
   else if(w.d&&line.length<40&&!U36C.some(([,,r])=>r.test(line))){cd=w.d;ch=w.h||ch;continue}
   for(const c of u36Clauses(line)){const wc=u36When(c,base);let d=wc.d||cd;const h=wc.h||(wc.d?null:ch);if(!wc.d&&d&&night&&wc.h&&+wc.h.slice(0,2)<7)d=nx(d);
    if(/\b(sem intercorr[eê]ncias?|sem altera[cç][oõ]es|nada digno de nota|\bNDN\b|mant[eé]m-se est[aá]vel)\b/i.test(c)&&c.length<60)continue;
@@ -2917,7 +2930,7 @@ function u36Build(txt,P){P=P||E;const base=P.dia||evToday();const L=String(txt||
     if(cat==='cult'&&!/(colhid\w*|coletad\w*|positiv\w*|negativ\w*|crescimento|isolad\w*|resultado|parcial|\bcom\b|sensível|sensivel|resistente|\bGram)/i.test(c))continue;
     if(cat==='via'&&/^(PSV|VNI|CNAF|alto fluxo)/i.test(m[1])&&!verb&&!/\b(em|para|iniciad\w*|colocad\w*)\b/i.test(c))continue;
     best=best||[cat,nm,m]}
-   if(!best)continue;const [cat,nm,m]=best;const k=u36Key(cat,c,m)+'|'+(d||'');
+   if(!best)continue;if(U36OLD.test(c)||u36Seen(c,P.hma)){nOld++;continue}const [cat,nm,m]=best;const k=u36Key(cat,c,m)+'|'+(d||'');
    if(seen.has(k)){const o=seen.get(k);if(src&&!o.src.includes(src))o.src.push(src);continue}
    const o={d,h,cat,nm,src:src?[src]:[],t:u36Tidy(c),o:ord++};seen.set(k,o);it.push(o)}}
  // 36 h: se houver data e hora, corta o que for mais antigo que 36 h antes do último registro
@@ -2926,7 +2939,7 @@ function u36Build(txt,P){P=P||E;const base=P.dia||evToday();const L=String(txt||
  keep.sort((a,b)=>{const ta=ts(a),tb=ts(b);if(ta!=null&&tb!=null&&ta!==tb)return ta-tb;if(ta!=null&&tb==null)return -1;if(tb!=null&&ta==null)return 1;return a.o-b.o});
  // texto corrido por dia
  const byD=new Map();for(const o of keep){const k=o.d||'';if(!byD.has(k))byD.set(k,[]);byD.get(k).push(o)}
- const parts=[];for(const [d,arr] of byD){const low=x=>/^[A-ZÀ-Ú][a-zà-ú]/.test(x)?x[0].toLowerCase()+x.slice(1):x;const bits=arr.map((o,ix)=>ix?low(o.t):o.t);const lab=d?`${d.slice(8,10)}/${d.slice(5,7)}`:'Sem data';parts.push(`${lab}: ${bits.join('; ')}.`)}
+ const parts=[];for(const [d,arr] of byD){const sent=x=>{x=x.replace(/\s*[;,]\s*$/,'').trim();return x?x[0].toUpperCase()+x.slice(1)+(/[.!?…]$/.test(x)?'':'.'):''};const lab=d?`${d.slice(8,10)}/${d.slice(5,7)}`:'Sem data';parts.push(`${lab}: ${arr.map(o=>sent(o.t)).filter(Boolean).join(' ')}`)}
  // comparar com a evolução guardada do leito
  const info=[];const have=(P.atb||[]).map(a=>String(a.n||'')).join(' ');const ment=new Set();for(const l of L){let m,re=new RegExp(U36ATB.source,'gi');while((m=re.exec(l)))ment.add(m[1].toLowerCase().slice(0,6))}
  const haveK=new Set();{let m,re=new RegExp(U36ATB.source,'gi');while((m=re.exec(have)))haveK.add(m[1].toLowerCase().slice(0,6))}
@@ -2934,6 +2947,7 @@ function u36Build(txt,P){P=P||E;const base=P.dia||evToday();const L=String(txt||
  const nm=k=>{const m=new RegExp('\\b('+k+'\\w*)','i').exec(String(txt)+' '+have);return m?m[1][0].toUpperCase()+m[1].slice(1).toLowerCase():k};
  if(newA.length)info.push(`ATB citado nas evoluções e que não está na sua: ${newA.map(nm).join(', ')}.`);
  if(notA.length&&ment.size)info.push(`ATB da sua evolução que as outras não citam: ${notA.map(nm).join(', ')}.`);
+ if(nOld)info.unshift(`Deixei de fora ${nOld} ${nOld===1?'frase':'frases'} sobre a origem ou que já ${nOld===1?'está':'estão'} na sua HMA.`);
  return {itens:keep,texto:parts.join('\n'),info:info.join(' ')}}
 function u36HTML(){if(U36.for&&U36.for!==E)U36={inp:'',out:'',info:'',open:false};U36.for=E;const n=U36.out?U36.out.split('\n').filter(Boolean).length:0;
  return `<details class="u36"${U36.open?' open':''} id="ev-36"><summary>Últimas 36 h: resumir as evoluções de outros plantões para a HMA</summary>
@@ -2960,7 +2974,6 @@ function u36Click(t){const msg=s=>{const m=document.getElementById('ev-36msg');i
   const m=document.getElementById('ev-36msg');if(m)m.textContent='';const em=document.getElementById('ev-msg');if(em)em.textContent='Resumo das últimas 36 h acrescentado no fim da HMA. O que já estava lá ficou.';
   if(typeof evUpd==='function')evUpd();if(typeof evSave==='function')evSave();return true}
  return false}
-
 function evBind(){
  const tx=(id,set)=>{const el=document.getElementById(id);if(el)el.addEventListener('input',()=>{set(el.value);evUpd()})};
  {let at=0;tx('ev-ant',v=>{E.ant=v;clearTimeout(at);const P=E;at=setTimeout(()=>{if(E!==P)return;if(evAntAuto()&&cur==='evolucao'){renderEvo();document.getElementById('ev-msg')?.scrollIntoView({block:'center'})}},700)})}{const a=document.getElementById('ev-ant');if(a)a.addEventListener('paste',e=>{try{const h=e.clipboardData&&e.clipboardData.getData('text/html');if(!h)return;const F=negFrags(h);if(!F.length)return;E.bold=F;negLearn(F);evSave()}catch{}})}tx('ev-rot',v=>{E.rot=v;const i=PTS.indexOf(E);const c=document.querySelector(`.evpt[data-pt="${i}"]`);if(c)c.firstChild.textContent=evLab(E,i);const bl=document.getElementById('ev-barlab');if(bl)bl.textContent=evLab(E,i)});tx('ev-livre',v=>E.livre=v);tx('ev-uti',v=>E.uti=v);tx('ev-adm',v=>E.adm=v);tx('ev-ih',v=>E.ih=v);tx('ev-dia',v=>{const o=E.dia;E.dia=v||evToday();if(o!==E.dia&&E.hist)delete E.hist[o]});tx('ev-cdia',v=>E.cdia=v);
@@ -3509,7 +3522,7 @@ ${evPlantHTML()}
 ${evFechHTML()}
 <div class="acts"><button id="ev-ex" class="btn sec" type="button">Ver um exemplo (caso fictício)</button></div>
 ${evBackupHTML()}
-<small class="gsub">Versão do app: 31/12/2026 21:32</small>
+<small class="gsub">Versão do app: 02/01/2027 10:18</small>
 </div></section>`;
  document.getElementById('ev-pts').addEventListener('click',e=>{const md=e.target.closest('[data-pmode]');if(md){UI.pmode=md.dataset.pmode;EVMEDIT=false;EVMSEL=null;try{EVST&&EVST.setItem(UIK,JSON.stringify(UI))}catch{}renderPlantao();return}
   if(e.target.closest('#ev-mapedit')){if(EVMEDIT){EVMEDIT=false;EVMSEL=null;renderPlantao();return}EVMEDIT=true;EVMSEL=null;renderPlantao();return}
