@@ -1,0 +1,1 @@
+pdf-lib 1.17.1 (pdf-lib.min.js): licença MIT, Copyright (c) 2019 Andrew Dillon. Inclui código sob licença Apache 2.0 e outras licenças abertas, conforme os avisos dentro do arquivo.
